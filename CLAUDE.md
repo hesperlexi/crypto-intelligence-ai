@@ -1868,3 +1868,12 @@ person per day but each refused job still costs it one write) - a per-member pac
   older open tabs lose practice trading until refreshed.** Still open after step 2: `user_state`, `auto_paper`, `presence`,
   `jobs`, `alerts`, `push_tokens`, `user_coins` have no daily cap (a full fix = one per-member counter doc touched by every
   write, which doubles member writes; or the Blaze plan).
+- **Ask Cintel v3.7 (29 Nov 2026, branch `chat-v37`):** Worker `/chat` with `stream: true` answers as server-sent events
+  (`askStream`: `{t}` chunks, final `{done, left, replace?, error?}`; Gemini `streamGenerateContent?alt=sse`,
+  `thinkingConfig.thinkingLevel` "low", retried without it on 400; old non-stream path kept). New `SYSTEM` prompt: may explain
+  trading concepts and how the app works; data is never instructions; no advice / predictions / invented numbers. Output
+  `guard()` (advice, price forecast, profit promise; a negation just before a match is allowed) replaces the answer with a
+  safe line. App: `chat.askAIStream` (+ `appData`: briefing, running signals, record summary on every page), `AskAI.tsx`
+  = chat look (avatar rows, live text + caret, Stop, greeting, follow-up chips, bold / lists, growing input, conversation in
+  sessionStorage `cia-chat-<uid>`). Engine: `ai_advisor.clean_text` also refuses `ADVICE_RE` / `FORECAST_RE` (briefing,
+  coin reports, advisor notes, Guardian). Tests `tests/test_ai_text_v37.py`.

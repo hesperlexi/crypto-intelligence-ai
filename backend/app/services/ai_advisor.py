@@ -45,6 +45,14 @@ BANNED = re.compile(
     r"guarantee|risk[\s-]*free|sure[\s-]*(profit|win|thing|bet)|can'?t lose|cannot lose|no[\s-]*risk|"
     r"certain(ly)? (profit|win|gain)|100\s*%\s*(win|profit|sure|safe)|easy money|get rich|financial advice is|"
     r"double your", re.I)
+# v3.7 AI safety pass: text shown to members never addresses the reader with advice and never forecasts a price move
+# (the same wording rules the briefing and the Trade Guardian already had; now every Gemini text goes through them)
+ADVICE_RE = re.compile(
+    r"\b(you should|you must|you need to|i (would )?(recommend|suggest|advise)|we (recommend|suggest|advise)|my advice|"
+    r"(buy|sell) now|time to (buy|sell)|should (buy|sell|enter|exit|invest))\b", re.I)
+FORECAST_RE = re.compile(
+    r"\b(will|going to|is set to|are set to|poised to|bound to)\s+(\w+\s+)?"
+    r"(rise|rally|climb|surge|soar|pump|moon|fall|drop|crash|dump|plunge|reach|hit|explode)\b|\bprice target\b", re.I)
 URL_RE = re.compile(r"(https?://|www\.)\S+|\b[\w.-]+\.(com|net|org|io|ai|co|xyz|app|me|gg|ly)\b", re.I)
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 CONTACT_RE = re.compile(r"(\+?\d[\d\s().-]{7,}\d)|@\w{3,}|telegram|whatsapp|discord|twitter|instagram|t\.me", re.I)
@@ -57,7 +65,7 @@ def clean_text(text: Any, cap: int) -> str | None:
     t = " ".join(text.split()).strip()
     if not t:
         return None
-    if BANNED.search(t):
+    if BANNED.search(t) or ADVICE_RE.search(t) or FORECAST_RE.search(t):
         return None
     allowed_urls = {brand.DISPLAY_URL.lower(), "cryptointelai.com", brand.URL.lower()}
     for m in URL_RE.finditer(t):

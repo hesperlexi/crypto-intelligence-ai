@@ -1326,3 +1326,32 @@ svg .qd-grid { stroke: #172234; stroke-width: 1; }
 @media (prefers-reduced-motion: reduce) { .qd-feedtrack, .qd-live { animation: none; } }
 
 .qd-edgex { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .qd-edgex small { font-size: 11px; color: var(--qd-mute); } .qd-edgex svg { width: 100%; height: 70px; display: block; }
+
+/* v3.7 Ask Cintel = a proper chat: avatar rows, live answer with caret, chips, round send / stop, growing input */
+.askai-list { gap: .7rem; scroll-behavior: auto; }
+.askai-row { display: flex; align-items: flex-end; gap: .45rem; max-width: 96%; }
+.askai-row .askai-ai { max-width: none; min-width: 0; border-left-width: 1px; border-left-color: var(--hair); }
+.askai-avatar { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 999px;
+  color: rgb(var(--ai)); background: rgb(var(--ai) / .12); border: 1px solid rgb(var(--ai) / .35); }
+.askai-avatar-sm { width: 1.4rem; height: 1.4rem; margin-bottom: .1rem; }
+.askai-head .askai-dot { display: inline-block; width: .4rem; height: .4rem; margin-right: .35rem; vertical-align: middle; background: rgb(var(--bull)); box-shadow: none; }
+.askai-answer > * + * { margin-top: .45rem; }
+.askai-answer ul, .askai-answer ol { padding-left: 1.1rem; display: grid; gap: .25rem; }
+.askai-answer ul { list-style: disc; } .askai-answer ol { list-style: decimal; }
+.askai-answer strong { font-weight: 600; color: rgb(var(--text)); }
+.askai-caret { display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -2px; background: rgb(var(--ai)); animation: askai-c 1s steps(2) infinite; }
+@keyframes askai-c { 50% { opacity: 0; } }
+.askai-chips { display: flex; flex-wrap: wrap; gap: .4rem; padding-left: 1.85rem; }
+.askai-chips .askai-starter { padding: .4rem .7rem; border-radius: 999px; font-size: .8125rem; color: rgb(var(--mute)); }
+.askai-chips .askai-starter:hover { color: rgb(var(--text)); }
+.askai-form { align-items: flex-end; padding: .65rem .75rem .35rem; }
+.askai-input { flex: 1; min-width: 0; min-height: 44px; max-height: 132px; resize: none; padding: .65rem .9rem; border-radius: 22px; font-size: .9375rem; line-height: 1.4;
+  color: rgb(var(--text)); background: rgb(var(--glass) / .05); border: 1px solid var(--hair); outline: none; }
+.askai-input:focus { border-color: rgb(var(--ai) / .6); }
+.askai-send { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 999px;
+  color: rgb(var(--ink)); background: rgb(var(--accent)); transition: opacity var(--t-fast); }
+.askai-send:disabled { opacity: .35; }
+.askai-stop { background: rgb(var(--glass) / .1); border: 1px solid var(--hair); }
+.askai-stop span { width: .8rem; height: .8rem; border-radius: 3px; background: rgb(var(--text)); }
+.askai-foot { padding: 0 1rem .55rem; text-align: center; font-size: .75rem; color: rgb(var(--mute)); }
+@media (prefers-reduced-motion: reduce) { .askai-caret { animation: none; } }
