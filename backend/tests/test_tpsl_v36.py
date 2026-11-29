@@ -48,3 +48,18 @@ def test_variants_are_registered_and_defaults_untouched():
     o = np.r_[c[0], c[:-1]]
     chk = RX._selfcheck(np.maximum(o, c) * 1.002, np.minimum(o, c) * 0.998, c, o)
     assert chk["diff"] == 0 and chk["same"] >= 250
+
+
+def test_session_and_side_breakdown_chooses_on_tune_and_judges_on_test():
+    H = 3_600_000
+    def tr(i, hour, side, r, part):
+        ts = (i * 24 + hour) * H + (0 if part == "tune" else 10_000 * 24 * H)
+        return {"sym": "X", "tf": "1h", "ts": ts, "closed_ts": ts + H // 2, "side": side, "r": r, "j": i}
+    tune = [tr(i, 2, 1, -0.6 + (i % 2) * 0.2, "tune") for i in range(60)] + [tr(i, 15, -1, 0.3 + (i % 2) * 0.1, "tune") for i in range(60)]
+    test = [tr(i, 2, 1, -0.4, "test") for i in range(120)] + [tr(i, 15, -1, 0.2, "test") for i in range(120)]
+    b = T.breakdown({"base": {"tune": tune, "test": test}})
+    assert T.session_of(2 * H) == "asia" and T.session_of(15 * H) == "us" and T.session_of(23 * H) == "late_us"
+    assert b["tune"]["session"]["asia"]["n"] == 60 and b["tune"]["side"]["long"]["avg_r"] < 0
+    assert b["rules"]["skip_worst_session"]["chosen_on_tune"] == "asia"
+    assert "skip_longs" in b["rules"] and "skip_shorts" not in b["rules"]
+    assert b["rules"]["skip_longs"]["all"]["new"]["total_r"] > b["rules"]["skip_longs"]["all"]["base"]["total_r"]

@@ -35,14 +35,63 @@ VARIANTS: dict[str, dict[str, Any]] = {
 }
 
 
+SESSIONS = (("asia", 0, 8), ("europe", 8, 14), ("us", 14, 21), ("late_us", 21, 24))     # UTC hours of the call
+
+
+def session_of(ts_ms: int) -> str:
+    h = (int(ts_ms) // 3_600_000) % 24
+    return next(n for n, a, b in SESSIONS if a <= h < b)
+
+
+def _cell(tr: list[dict[str, Any]]) -> dict[str, Any]:
+    import numpy as np
+    r = np.array([t["r"] for t in tr], float)
+    if not len(r):
+        return {"n": 0}
+    se = float(r.std(ddof=1) / np.sqrt(len(r))) if len(r) > 1 else None
+    return {"n": int(len(r)), "avg_r": round(float(r.mean()), 4), "total_r": round(float(r.sum()), 2),
+            "win_rate": round(float((r > 0).mean()), 3),
+            "ci95": [round(float(r.mean() - 1.96 * se), 4), round(float(r.mean() + 1.96 * se), 4)] if se is not None else None}
+
+
+def breakdown(res: dict[str, dict[str, list]], cap: int = 8) -> dict[str, Any]:
+    """Do sessions or the trade side carry information? The base calls split by session of publication (UTC) and by side,
+    on the choosing part (first 70 %) and the untouched test part. Two selection rules are fixed on the choosing part and
+    judged on the test part by the standard verdict: skip the worst session; skip a side whose 95 % interval is below 0."""
+    from .research_ideas import _cap
+    from .research_verdict import verdict
+    tune, test = _cap(res["base"]["tune"], cap, False), _cap(res["base"]["test"], cap, False)
+    out: dict[str, Any] = {"basis": "base calls, net R after costs and funding; session = UTC hour of the call "
+                                    "(asia 0-8, europe 8-14, us 14-21, late_us 21-24)"}
+    for name, part in (("tune", tune), ("test", test)):
+        out[name] = {"session": {s: _cell([t for t in part if session_of(t["ts"]) == s]) for s, _, _ in SESSIONS},
+                     "side": {k: _cell([t for t in part if (t["side"] > 0) == (k == "long")]) for k in ("long", "short")},
+                     "tf_side": {f"{tf}|{k}": _cell([t for t in part if t["tf"] == tf and (t["side"] > 0) == (k == "long")])
+                                 for tf in RX.TFS for k in ("long", "short")}}
+    rules: dict[str, Any] = {}
+    ses = {s: c for s, c in out["tune"]["session"].items() if c.get("n", 0) >= 30}
+    if ses:
+        worst = min(ses, key=lambda s: ses[s]["avg_r"])
+        rules["skip_worst_session"] = {"chosen_on_tune": worst,
+                                       "all": verdict(test, [t for t in test if session_of(t["ts"]) != worst])}
+    for k in ("long", "short"):
+        c = out["tune"]["side"][k]
+        if c.get("n", 0) >= 30 and c.get("ci95") and c["ci95"][1] < 0:
+            rules[f"skip_{k}s"] = {"chosen_on_tune": f"{k} interval below 0 ({c['ci95']})",
+                                   "all": verdict(test, [t for t in test if (t["side"] > 0) != (k == "long")])}
+    out["rules"] = rules
+    return out
+
+
 def run(db_url: str, budget_s: float) -> dict[str, Any]:
     from .research_verdict import register
-    register("tpsl-v36", [f"{k}/{tf}" for k in VARIANTS if k != "base" for tf in ("all",) + RX.TFS])
-    old = RX.VARIANTS
-    RX.VARIANTS = VARIANTS
+    register("tpsl-v36", [f"{k}/{tf}" for k in VARIANTS if k != "base" for tf in ("all",) + RX.TFS]
+             + ["skip_worst_session/all", "skip_longs/all", "skip_shorts/all"])
+    old, old_extra = RX.VARIANTS, RX.EXTRA
+    RX.VARIANTS, RX.EXTRA = VARIANTS, breakdown
     try:
         out = RX.replay(db_url, budget_s)
     finally:
-        RX.VARIANTS = old
+        RX.VARIANTS, RX.EXTRA = old, old_extra
     out["notes"] = [__doc__.split("\n\n")[0].replace("\n", " ")]
     return {"replay": out}
