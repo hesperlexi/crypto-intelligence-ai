@@ -189,6 +189,8 @@ class Settings:
     jobs_per_tick: int = field(default_factory=lambda: int(_f("JOBS_PER_TICK", 10)))
     # research: futures round trip incl. fees + slippage, % of price
     research_cost_pct: float = field(default_factory=lambda: _f("RESEARCH_COST_PCT", 0.15))
+    # v3.6: keep the last pre-holdout model file of each series (research + holdout confirmation need it); 0 = prune as before
+    research_anchor_keep: bool = field(default_factory=lambda: os.environ.get("RESEARCH_ANCHOR_KEEP", "1") != "0")
 
     # ---- v2.6 accuracy upgrades (each proven on an untouched test split by `python -m app.research engine`) ----
     # 1. proven-only series gate: a coin/timeframe trades only when the lower bound (one-sided bootstrap, SERIES_GATE_Q)

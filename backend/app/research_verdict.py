@@ -290,7 +290,46 @@ def strip_holdout(db: Any) -> dict[str, int]:
         n1 = int((db.one(f'SELECT COUNT(*) AS n FROM "{t}"', ()) or {}).get("n") or 0)
         if n1 != n0:
             removed[t] = n0 - n1
+    restored = restore_anchor_models(db) if "model_versions" in tables else 0
+    if restored:
+        removed["model_versions_reactivated"] = restored
     return removed
+
+
+def restore_anchor_models(db: Any) -> int:
+    """v3.6: the nightly retraining replaces every model, so after the strip a series whose live model was trained inside
+    the holdout period has NO active version left and silently drops out of every study (29 Nov 2026: 13 of 22 15m series
+    left, three days after the holdout began - the sample shrank every night). In the research COPY only, the newest
+    version trained BEFORE the holdout whose file still exists becomes the series' model again ("anchor model"): the
+    study base stays fixed and reproducible. Returns the number of series re-activated."""
+    from pathlib import Path
+    n = 0
+    have = {(r["symbol"], r["timeframe"]) for r in db.query("SELECT DISTINCT symbol, timeframe FROM model_versions WHERE active = 1", ())}
+    seen: set[tuple[str, str]] = set()
+    for r in db.query("SELECT id, symbol, timeframe, path FROM model_versions WHERE active = 0 AND path IS NOT NULL "
+                      "ORDER BY created_at DESC", ()):
+        key = (r["symbol"], r["timeframe"])
+        if key in have or key in seen:
+            continue
+        try:
+            if not Path(r["path"]).exists():
+                continue
+        except OSError:
+            continue
+        seen.add(key)
+        n += db.execute("UPDATE model_versions SET active = 1 WHERE id = ?", (r["id"],)) or 0
+    return n
+
+
+def anchor_versions(db: Any) -> set[str]:
+    """Ids of the newest model version per series trained before the holdout began: the engine must not prune their files
+    (ml/trainer.prune_files), or research and the forward-holdout confirmation lose their models a week later."""
+    rows = db.query("SELECT id, symbol, timeframe FROM model_versions WHERE created_at < ? ORDER BY created_at DESC",
+                    (HOLDOUT_START,))
+    out: dict[tuple[str, str], str] = {}
+    for r in rows:
+        out.setdefault((r["symbol"], r["timeframe"]), r["id"])
+    return set(out.values())
 
 
 def frozen_copy(db_url: str) -> str:

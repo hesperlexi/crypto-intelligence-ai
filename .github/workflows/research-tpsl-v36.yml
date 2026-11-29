@@ -10,6 +10,7 @@ on:
       - ".github/workflows/research-tpsl-v36.yml"
       - "backend/app/research_tpsl_v36.py"
       - "backend/app/research_exits.py"
+      - "backend/app/research_verdict.py"
   workflow_dispatch:
     inputs:
       budget:

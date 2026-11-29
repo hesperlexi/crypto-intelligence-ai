@@ -508,6 +508,13 @@ def prune_files(db: Database, keep_days: float = 7) -> int:
     n = 0
     # versions another job still needs (the 1-2 Nov scalping rebuild replays the 15m model live at each call's time)
     keep = set(db.get_setting("prune_keep_versions", []) or [])
+    try:        # v3.6: the last model of each series trained before the forward holdout stays (research anchor)
+        from ..research_verdict import anchor_versions
+        from ..config import settings as _st
+        if getattr(_st, "research_anchor_keep", True):
+            keep |= anchor_versions(db)
+    except Exception:
+        pass
     for r in db.query("SELECT id, path FROM model_versions WHERE active = 0 AND created_at < ? AND path IS NOT NULL", (cutoff,)):
         if r["id"] in keep:
             continue
