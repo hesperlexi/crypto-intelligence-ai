@@ -1866,3 +1866,13 @@ Next: why the models' long calls are wrong (label / feature asymmetry), not anot
   in strong up quarters (2024-Q4 +9R, 2025-Q3 +19R), shorts only in down quarters; 2026-Q4 longs -70R, shorts +53R.
   So the positive total is mostly the falling market, not direction skill. Next: per-timeframe / per-model split of the
   long hit rate (which model or tilt component leans up at the wrong moment). Tests `tests/test_longs_why.py`.
+- **Why longs lose, part 2** (same file, 29 Nov): the 35 % next-candle figure is the PULLBACK ENTRY, not a model fault - only
+  longs can be "BUY ON PULLBACK" (79 % of longs; a limit that fills only when the price falls: hit 32 %), plain BUY longs
+  hit 50 % / 44 % = base rate; shorts always enter at the market. The ensemble alone, every candle: leaning up right
+  48-51 % vs 46-49 % base (about +2 points), leaning down 49-51 % vs 51-56 % base - close to no direction skill on either
+  side. Uniform across timeframe, tilt component, margin, BTC regime (no single input to blame). Registered checks:
+  `longs_market` (all calls at the market) FAIL (+8.8R -> +11.1R, halves disagree, bootstrap 58 %); `skip_pullback_longs`
+  raw PASS (+37.3R, DD 26.3R, both halves, bootstrap 99 %) but p_adj 0.0575 > 0.05 after Holm, and on the choosing part
+  plain BUY longs were the worse group (-0.174R vs -0.088R) - not consistent, not live. `research_exits` variants accept
+  `entry_mode`; trades carry `dec`. Conclusion: no entry / regime rule fixes longs; results ride the market direction.
+  Real lever = model direction skill (labels / features / horizon), a larger model study; and the forward holdout.
