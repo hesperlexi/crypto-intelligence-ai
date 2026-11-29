@@ -11,7 +11,8 @@ and short calls of the same out-of-sample replay (15m / 1h / 4h, live rules, hon
   outcome    how the calls ended (stopped before any target, target 1 / 2 / 3, time limit) and the average result
   period     longs and shorts per calendar quarter beside BTC's move in that quarter
 
-No rule is tested and no verdict is issued here: this only says where to look. Nothing changes live."""
+Two registered checks follow from the one asymmetry in the rules (only longs can wait for a pullback): every call at
+the market (longs_market), and no pullback longs at all (skip_pullback_longs). Nothing changes live."""
 from __future__ import annotations
 
 from typing import Any
@@ -116,6 +117,7 @@ def detail(tr: list[dict[str, Any]], part: str, side: int) -> dict[str, Any]:
         out["by_component"][c] = {"agrees": _hr([t for t in tr if (t["y"]["comps"][c] or 0) > 0.1]),
                                   "neutral": _hr([t for t in tr if t["y"]["comps"][c] is not None and abs(t["y"]["comps"][c]) <= 0.1]),
                                   "against": _hr([t for t in tr if (t["y"]["comps"][c] or 0) < -0.1])}
+    out["by_decision"] = {k: _hr([t for t in tr if t.get("dec") == k]) for k in sorted({str(t.get("dec")) for t in tr})}
     out["after_candle"] = {"same_way": _hr([t for t in tr if t["y"]["prev"] == 1]),
                            "other_way": _hr([t for t in tr if t["y"]["prev"] == -1])}
     out["by_margin"] = {n: _hr([t for t in tr if a <= t["y"]["margin"] < b]) for n, a, b in
@@ -157,6 +159,11 @@ def study(res: dict[str, dict[str, list]], rt: Any, cap: int = 8) -> dict[str, A
         out[part] = {"long": side_block(tr, part, 1), "short": side_block(tr, part, -1),
                      "long_detail": detail(tr, part, 1), "short_detail": detail(tr, part, -1)}
     out["quarters"] = quarters(rt, both)
+    # the one asymmetry in the rules: only longs can be "BUY ON PULLBACK" (a limit below the price that fills only when the
+    # price falls back); shorts always enter at the market. Two registered checks on the test part:
+    from .research_verdict import verdict
+    test = _cap(res["base"]["test"], cap, False)
+    out["rules"] = {"skip_pullback_longs": {"all": verdict(test, [t for t in test if t.get("dec") != "BUY ON PULLBACK"])}}
     for part in ("tune", "test"):
         for t in res["base"][part]:
             t.pop("x", None)
@@ -168,7 +175,10 @@ def run(db_url: str, budget_s: float) -> dict[str, Any]:
     BASE.clear()
     LEAN.clear()
     old = RX.VARIANTS, RX.EXTRA, RX.EXTRA_RT, RX.ROW_HOOK
-    RX.VARIANTS, RX.EXTRA, RX.EXTRA_RT, RX.ROW_HOOK = {"base": {}}, None, study, row_hook
+    from .research_verdict import register
+    register("longs-why", [f"longs_market/{tf}" for tf in ("all",) + RX.TFS] + ["skip_pullback_longs/all"])
+    # longs_market: every call enters at the market like the shorts do (no pullback limit)
+    RX.VARIANTS, RX.EXTRA, RX.EXTRA_RT, RX.ROW_HOOK = {"base": {}, "longs_market": {"entry_mode": "market"}}, None, study, row_hook
     try:
         out = RX.replay(db_url, budget_s)
     finally:

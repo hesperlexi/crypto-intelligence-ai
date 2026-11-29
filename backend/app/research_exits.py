@@ -258,8 +258,8 @@ def replay(db_url: str, budget_s: float, raw: bool = False) -> dict[str, Any]:
                 S.follow = (lambda *a, _o=opts, **k: follow_x(*a, **k, **_o)) if opts else orig_follow
                 S.ladder = (lambda side, e, st, mult=None, _l=lad: orig_ladder(side, e, st, _l)) if lad else orig_ladder
                 for part, m in (("tune", tune), ("test", test)):
-                    tr = V._with_funding(ctx, dd, SP.run_series(ctx, paths, m, dd, entry_mode="old", news=news))
-                    rows_ = [{**t, "side": int(dd["side"][t["j"]]), "tf": tf, "sym": s} for t in tr]
+                    tr = V._with_funding(ctx, dd, SP.run_series(ctx, paths, m, dd, entry_mode=v.get("entry_mode", "old"), news=news))
+                    rows_ = [{**t, "side": int(dd["side"][t["j"]]), "tf": tf, "sym": s, "dec": str(dd["decision"][t["j"]])} for t in tr]
                     if ROW_HOOK and name == "base":
                         ROW_HOOK(ctx, dd, part, m, rows_)
                     res[name][part] += rows_
