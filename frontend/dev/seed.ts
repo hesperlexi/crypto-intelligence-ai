@@ -206,7 +206,17 @@ function trackRecord() {
     restart: { at: NOW - 2 * D, text: "Fresh start 3 Nov 2026: real entry prices, after fees." },
     live: { summary: { closed: closed.length, win_rate: closed.filter((r) => r > 0).length / closed.length, avg_return_pct: closed.reduce((a, b) => a + b, 0) / closed.length, total_return_pct: acc,
       avg_roi_pct: accRoi / rois.length, total_roi_pct: accRoi, best_roi_pct: Math.max(...rois), worst_roi_pct: Math.min(...rois) },
-      open: sigs.filter((x) => x.status === "OPEN").length, curve, signals: sigs },
+      open: sigs.filter((x) => x.status === "OPEN").length, curve, signals: sigs,
+      quality: (() => {      // v3.6 preview: the engine's whole-record figures, here from the sample rows
+        const cl = sigs.filter((x) => x.status !== "OPEN"), n = cl.length, r = cl.map((x) => x.return_pct as number);
+        const w = r.filter((x) => x > 0), l = r.filter((x) => x <= 0), gw = w.reduce((a, b) => a + b, 0), gl = -l.reduce((a, b) => a + b, 0);
+        let run = 0, peak = 0, dd = 0;
+        for (const v of cl.slice().reverse().map((x) => x.return_pct as number)) { run += v; peak = Math.max(peak, run); dd = Math.max(dd, peak - run); }
+        const rate = (f: (x: any) => boolean) => cl.filter(f).length / n;
+        return { closed: n, total_pct: gw - gl, expectancy_pct: (gw - gl) / n, expectancy_r: (gw - gl) / n / 1.8, profit_factor: gl ? gw / gl : null,
+          avg_win_pct: w.length ? gw / w.length : null, avg_loss_pct: l.length ? -gl / l.length : null, max_drawdown_pct: dd, recovery_factor: dd ? (gw - gl) / dd : null,
+          tp1_rate: rate((x) => x.tp1_hit), tp2_rate: rate((x) => x.tp2_hit), tp3_rate: rate((x) => x.tp3_hit), stop_rate: rate((x) => x.status === "STOPPED") };
+      })() },
     tested: [{ symbol: "BTC/USDT", timeframe: "4h", edge: true, selective_hit_rate: 0.61, selective_ci95: [0.55, 0.67], calls_per_day: 0.8, tested_days: 410 },
       { symbol: "SOL/USDT", timeframe: "1h", edge: true, selective_hit_rate: 0.58, selective_ci95: [0.53, 0.63], calls_per_day: 2.1, tested_days: 380 },
       { symbol: "LTC/USDT", timeframe: "1d", edge: false, selective_hit_rate: 0.5, selective_ci95: [0.41, 0.59], calls_per_day: 0.2, tested_days: 600 }],

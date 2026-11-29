@@ -1841,7 +1841,9 @@ copy re-activates the newest pre-holdout version per series - nightly retraining
 series left on 29 Nov) + `anchor_versions` kept by `trainer.prune_files` (`RESEARCH_ANCHOR_KEEP`, default on; files would
 have been pruned from 2 Dec). (2) `views.record_quality` → `track_record.live.quality` (whole record: one outcome class per
 call, TP1-3 / stop rates, expectancy % and R with 95 % interval, drawdown, verdict only ≥ 30) + `live.by_side`;
-the Results page is NOT changed (owner, 29 Nov: "don't change the result page") - the figures are in the view for the Quant desk / later use. (3) Study `python -m app.research tpsl-v36`
+owner 29 Nov 10:06 (after "don't change the result page"): approved once told the numbers stay the same - `ResultsBoard.Quality`
+uses the engine figures for "since start" (it derived them from the newest 150 rows) and adds ONE line "Targets reached: TP1 / TP2 /
+TP3 / stopped before any target / average per signal in R". Nothing else on Results changed; preview seed `live.quality`. (3) Study `python -m app.research tpsl-v36`
 (`research_tpsl_v36.py`, workflow `research-tpsl-v36.yml`, `results/tpsl-v36-latest.json`, 522 test calls, base +8.8R /
 DD 39.2R): stop 0.75x / 1.25x / 1.5x, single exits at 1R / 1.5R / 2R, 50/50 at 1R+2R, same-candle order - none passes →
 TP/SL unchanged. Sessions carry no information. Longs lose on both parts (tune -0.106R, test -0.216R, intervals below 0);
