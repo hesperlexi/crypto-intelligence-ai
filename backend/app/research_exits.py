@@ -40,6 +40,7 @@ VARIANTS: dict[str, dict[str, Any]] = {
 }
 OPT_KEYS = ("arm", "lock", "back", "split", "tp1_lock", "trail_r", "fail_n", "fail_r", "trend_n", "stop_scale", "same_bar")
 EXTRA: Any = None
+EXTRA_RT: Any = None          # v3.7: like EXTRA but called with (res, rt) - breakdowns that need candles
 import os as _os
 if _os.environ.get("RESEARCH_EXITS_VARIANTS"):
     _keep = {"base", *_os.environ["RESEARCH_EXITS_VARIANTS"].split(",")}
@@ -301,7 +302,7 @@ def replay(db_url: str, budget_s: float, raw: bool = False) -> dict[str, Any]:
             if b1:
                 row[tf] = std_verdict(b1, n1, affected=sum(1 for t in n1 if abs(rb.get((t["sym"], tf, int(t["ts"])), 1e9) - t["r"]) > 1e-9))
         standard[name] = row
-    extra = EXTRA(res) if EXTRA else None          # v3.6: optional breakdown of the base calls (sessions, sides)
+    extra = EXTRA_RT(res, rt) if EXTRA_RT else EXTRA(res) if EXTRA else None          # v3.6: optional breakdown of the base calls (sessions, sides)
     return {"variants": out, "verdict": verdict, "standard_verdict": standard, **({"extra": extra} if extra else {}), "coverage": cov, "selfcheck": check, "skipped": skipped[:20],
             "skipped_n": len(skipped), "seconds": round(time.time() - t0, 1),
             "notes": [__doc__.split("\n\n")[1].replace("\n", " ")]}
