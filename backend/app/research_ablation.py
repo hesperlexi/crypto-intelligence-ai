@@ -48,7 +48,14 @@ GROUPS: dict[str, dict[str, Any]] = {
            "with_deep": "deep"},
     # v3.1 confirm (owner, 25 Nov 2026): 1d without Random Forest, judged on BOTH windows (earlier 70 % and last 30 %)
     "rf": {"no_random_forest": _drop("random_forest")},
+    # v3.7 label study (owner, 29 Nov 2026 "go"): the live model set, trained to predict something else. The ensemble has
+    # about no next-candle direction skill, while trades last tens of candles: does a label nearer the trade help?
+    #   band_narrow / band_x2   the "no real move" band of the label at 0.05 / 0.5 sigma (live 0.25)
+    #   h3 / h6                 direction over the next 3 / 6 candles (band x sqrt(h), walk-forward gap = h candles)
+    "label": {"band_narrow": {"set": {"neutral_band_sigma": 0.05}}, "band_x2": {"set": {"neutral_band_sigma": 0.5}},
+              "h3": {"set": {"label_horizon_bars": 3}}, "h6": {"set": {"label_horizon_bars": 6}}},
 }
+BOTH_WINDOWS = ("rf", "label")           # groups reported on the earlier 70 % too: a change must hold in both
 
 
 def _stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -116,9 +123,11 @@ def run(db_url: str, timeframes: list[str], group: str, budget_s: float, cost: f
         for tf in timeframes:
             object.__setattr__(settings, "enable_deep_models", False)
             live = default_models(False, tf)
-            plan = [("control", live, False)] + [(k, live if f == "deep" else f(live), f == "deep") for k, f in variants.items()]
+            sets = {k: f["set"] for k, f in variants.items() if isinstance(f, dict)}
+            plan = [("control", live, False)] + [(k, live if (f == "deep" or isinstance(f, dict)) else f(live), f == "deep")
+                                                 for k, f in variants.items()]
             # a variant identical to the live set (e.g. no_arima on 12h, where ARIMA is already excluded) is not retrained
-            same = [k for k, m, d in plan[1:] if not d and sorted(m) == sorted(live)]
+            same = [k for k, m, d in plan[1:] if not d and k not in sets and sorted(m) == sorted(live)]
             plan = [p for p in plan if p[0] not in same]
             out.setdefault("same_as_control", {})[tf] = same
             out.setdefault("models", {})[tf] = {k: m for k, m, _ in plan}
@@ -139,7 +148,18 @@ def run(db_url: str, timeframes: list[str], group: str, budget_s: float, cost: f
                     trainer.default_models = lambda fast=False, *a, _n=names + extra, **k: list(_n)
                     trainer._cache.clear()
                     last.clear()
-                    st = training.train_one(rt, s, tf)
+                    patch = sets.get(name) or {}
+                    keep = {a: getattr(settings, a) for a in patch}
+                    gap0 = trainer.GAP
+                    try:
+                        for a, val in patch.items():
+                            object.__setattr__(settings, a, val)
+                        trainer.GAP = max(gap0, int(patch.get("label_horizon_bars", 1)))     # no label overlap across the split
+                        st = training.train_one(rt, s, tf)
+                    finally:
+                        for a, val in keep.items():
+                            object.__setattr__(settings, a, val)
+                        trainer.GAP = gap0
                     if st.get("state") != "done":
                         row[name] = {"error": str(st.get("error") or st.get("message") or st.get("state"))[:120]}
                         continue
@@ -160,7 +180,7 @@ def run(db_url: str, timeframes: list[str], group: str, budget_s: float, cost: f
             for k in [p[0] for p in plan[1:]]:
                 T[f"{k}_vs_control"] = _boot([(per[s][k]["total_r"] - per[s]["control"]["total_r"], per[s]["control"]["n"])
                                               for s in per])
-                if group == "rf":            # the earlier window too: a change must hold in both
+                if group in BOTH_WINDOWS:            # the earlier window too: a change must hold in both
                     tw = lambda s, kk: per[s][kk].get("tune") or {}
                     T[f"{k}_tune"] = _stats([{**tw(s, k), "n": tw(s, k).get("n", 0), "total_r": tw(s, k).get("total_r", 0.0),
                                               "win_rate": tw(s, k).get("win_rate")} for s in per])
