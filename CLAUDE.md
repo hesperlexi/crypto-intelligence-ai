@@ -1876,3 +1876,9 @@ Next: why the models' long calls are wrong (label / feature asymmetry), not anot
   plain BUY longs were the worse group (-0.174R vs -0.088R) - not consistent, not live. `research_exits` variants accept
   `entry_mode`; trades carry `dec`. Conclusion: no entry / regime rule fixes longs; results ride the market direction.
   Real lever = model direction skill (labels / features / horizon), a larger model study; and the forward holdout.
+- **Label study result (29 Nov 2026, `results/ablation-{15m,1h,4h}-label-latest.json`, run 46229814704):** nothing holds in
+  both windows → labels unchanged. `band_narrow` (0.05): better in resamples test / earlier window 15m 51 % / 72 %, 1h 53 % /
+  85 %, 4h 77 % / 33 % (avg R 15m 0.136 → 0.156, 1h −0.002 → +0.003, 4h 0.056 → 0.088; ~12 % fewer trades) - small and
+  inconsistent; its lower Brier is not comparable (the label itself changed). `band_x2` worse everywhere (earlier window
+  1-20 %). `h3` / `h6` worse on the test split on every timeframe (h6 on 4h: 8 %), mixed earlier. Direction skill is not a
+  label problem; candidate to re-check later: band_narrow, on the forward holdout only.
