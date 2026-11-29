@@ -12,6 +12,9 @@ class _Ctx:
     ema21 = np.array([100.0, 100.0, 100.0])
     atr = np.array([1.0, 1.0, 0.0])
     fwd_sign = np.array([1.0, 1.0, -1.0])
+    rows = np.array([10, 11, 13])
+    btc_regime = np.array([1.0, 1.0, np.nan])
+    comps = {c: np.array([0.5, 0.5, np.nan]) for c in W.COMPS}
 
 
 def _trades():
@@ -22,6 +25,7 @@ def _trades():
 
 def test_row_hook_and_side_block():
     W.BASE.clear()
+    W.LEAN.clear()
     tr = _trades()
     W.row_hook(_Ctx, {"grade": np.array(["A", "B", "A"])}, "test", np.array([True, True, True]), tr)
     assert abs(W.BASE[("X/USDT", "1h", "test")]["up"] - 2 / 3) < 1e-9
@@ -33,3 +37,8 @@ def test_row_hook_and_side_block():
     assert lg["outcome"]["STOPPED"]["n"] == 1 and lg["by_stretch"]["very_stretched"]["n"] == 1
     sh = W.side_block(tr, "test", -1)
     assert sh["skill"]["hit_rate"] == 0.0 and abs(sh["skill"]["base_rate"] - 1 / 3) < 1e-3 and sh["stop_pct"] == 2.0
+    d = W.detail(tr, "test", 1)
+    assert W.LEAN[("1h", "test")]["up_n"] == 2 and W.LEAN[("1h", "test")]["up_hit"] == 1      # model alone, all rows
+    assert d["by_tf"]["1h"]["n"] == 2 and d["by_tf"]["1h"]["model_alone_hit"] == 0.5
+    assert d["by_component"]["sc_trend"]["agrees"]["n"] == 1 and d["by_btc"]["with"]["n"] == 1
+    assert tr[1]["y"]["prev"] == 1.0 and tr[2]["y"]["prev"] is None                           # gap in rows: unknown

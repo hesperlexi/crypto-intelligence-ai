@@ -21,6 +21,8 @@ import numpy as np
 from . import research_exits as RX
 
 BASE: dict[tuple, dict[str, float]] = {}        # (sym, tf, part) -> {"up": share, "down": share, "n": rows}
+LEAN: dict[tuple, dict[str, float]] = {}        # (tf, part) -> the model's own lean over ALL rows: n / hits per side
+COMPS = ("sc_trend", "sc_momentum", "sc_volume", "sc_structure", "sc_volatility")
 STRETCH = (("against", -99, 0.0), ("near", 0.0, 1.0), ("stretched", 1.0, 2.0), ("very_stretched", 2.0, 99))
 
 
@@ -31,8 +33,22 @@ def row_hook(ctx: Any, dd: dict, part: str, mask: Any, trades: list[dict[str, An
         v = v[np.isfinite(v)]
         if len(v):
             BASE[(ctx.symbol, ctx.tf, part)] = {"up": float((v > 0).mean()), "down": float((v < 0).mean()), "n": int(len(v))}
+    if fs is not None:                 # the ensemble on its own, every out-of-sample candle of the part (no call rules)
+        mk = np.asarray(mask, bool)
+        f, up = np.asarray(fs, float)[mk], (ctx.P[mk, 2] >= ctx.P[mk, 0])
+        ok = np.isfinite(f)
+        a = LEAN.setdefault((ctx.tf, part), {"up_n": 0, "up_hit": 0, "down_n": 0, "down_hit": 0, "up_base": 0, "rows": 0})
+        a["up_n"] += int((up & ok).sum()); a["up_hit"] += int((up & ok & (f > 0)).sum())
+        a["down_n"] += int((~up & ok).sum()); a["down_hit"] += int((~up & ok & (f < 0)).sum())
+        a["up_base"] += int((ok & (f > 0)).sum()); a["rows"] += int(ok.sum())
     for t in trades:
         j, sd = int(t["j"]), int(t["side"])
+        prev = None
+        if j > 0 and int(ctx.rows[j]) - int(ctx.rows[j - 1]) == 1 and ctx.close[j - 1] > 0:
+            prev = float(np.sign(ctx.close[j] - ctx.close[j - 1]) * sd)
+        t["y"] = {"comps": {c: (float(ctx.comps[c][j]) * sd if np.isfinite(ctx.comps[c][j]) else None) for c in COMPS},
+                  "margin": float(abs(ctx.P[j, 2] - ctx.P[j, 0])), "prev": prev,
+                  "btc": float(ctx.btc_regime[j]) * sd if np.isfinite(ctx.btc_regime[j]) else None}
         atr = float(ctx.atr[j])
         nxt = float(fs[j]) if fs is not None and np.isfinite(fs[j]) else None
         t["x"] = {"p_dir": float(ctx.P[j, 2] if sd > 0 else ctx.P[j, 0]),
@@ -77,6 +93,38 @@ def side_block(tr: list[dict[str, Any]], part: str, side: int) -> dict[str, Any]
     return out
 
 
+def _hr(tr: list[dict[str, Any]]) -> dict[str, Any]:
+    h = [t["x"]["hit"] for t in tr if t["x"]["hit"] is not None]
+    return {"n": len(tr), "hit_rate": round(float(np.mean(h)), 3) if h else None, "avg_r": _mean([t["r"] for t in tr])}
+
+
+def detail(tr: list[dict[str, Any]], part: str, side: int) -> dict[str, Any]:
+    """Where inside the calls of one side the direction goes wrong: by timeframe, by each tilt component (agreeing with
+    the call or not), after an up / down candle, by the model's margin, by BTC's regime sign."""
+    tr = [t for t in tr if t["side"] == side]
+    out: dict[str, Any] = {"by_tf": {}, "by_component": {}}
+    key = "up" if side > 0 else "down"
+    for tf in RX.TFS:
+        g = [t for t in tr if t["tf"] == tf]
+        a = LEAN.get((tf, part)) or {}
+        out["by_tf"][tf] = {**_hr(g),
+                            "model_alone_hit": round(a[f"{key}_hit"] / a[f"{key}_n"], 3) if a.get(f"{key}_n") else None,
+                            "model_alone_n": a.get(f"{key}_n"),
+                            "base_rate": (round((a["up_base"] if side > 0 else a["rows"] - a["up_base"]) / a["rows"], 3)
+                                          if a.get("rows") else None)}
+    for c in COMPS:
+        out["by_component"][c] = {"agrees": _hr([t for t in tr if (t["y"]["comps"][c] or 0) > 0.1]),
+                                  "neutral": _hr([t for t in tr if t["y"]["comps"][c] is not None and abs(t["y"]["comps"][c]) <= 0.1]),
+                                  "against": _hr([t for t in tr if (t["y"]["comps"][c] or 0) < -0.1])}
+    out["after_candle"] = {"same_way": _hr([t for t in tr if t["y"]["prev"] == 1]),
+                           "other_way": _hr([t for t in tr if t["y"]["prev"] == -1])}
+    out["by_margin"] = {n: _hr([t for t in tr if a <= t["y"]["margin"] < b]) for n, a, b in
+                        (("under_0.05", 0, 0.05), ("0.05-0.15", 0.05, 0.15), ("0.15-0.30", 0.15, 0.30), ("over_0.30", 0.30, 9))}
+    out["by_btc"] = {"with": _hr([t for t in tr if (t["y"]["btc"] or 0) > 0]), "against": _hr([t for t in tr if (t["y"]["btc"] or 0) < 0]),
+                     "flat": _hr([t for t in tr if t["y"]["btc"] == 0])}
+    return out
+
+
 def quarters(rt: Any, tr: list[dict[str, Any]]) -> list[dict[str, Any]]:
     import datetime as dt
     d = rt.candles("BTC/USDT", "1d")
@@ -106,16 +154,19 @@ def study(res: dict[str, dict[str, list]], rt: Any, cap: int = 8) -> dict[str, A
     for part in ("tune", "test"):
         tr = _cap(res["base"][part], cap, False)
         both += tr
-        out[part] = {"long": side_block(tr, part, 1), "short": side_block(tr, part, -1)}
+        out[part] = {"long": side_block(tr, part, 1), "short": side_block(tr, part, -1),
+                     "long_detail": detail(tr, part, 1), "short_detail": detail(tr, part, -1)}
     out["quarters"] = quarters(rt, both)
     for part in ("tune", "test"):
         for t in res["base"][part]:
             t.pop("x", None)
+            t.pop("y", None)
     return out
 
 
 def run(db_url: str, budget_s: float) -> dict[str, Any]:
     BASE.clear()
+    LEAN.clear()
     old = RX.VARIANTS, RX.EXTRA, RX.EXTRA_RT, RX.ROW_HOOK
     RX.VARIANTS, RX.EXTRA, RX.EXTRA_RT, RX.ROW_HOOK = {"base": {}}, None, study, row_hook
     try:
