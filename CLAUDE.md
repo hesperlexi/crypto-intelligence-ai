@@ -1857,3 +1857,12 @@ Eight registered rules: seven "longs only when ..." all INCONCLUSIVE (< 100 call
 DD 26.5R); `no_longs` raw PASS (+39.4R, DD 24.8R, bootstrap 98 %) but FAIL after Holm over 8 tests (p_adj 0.14) - not live; only after an owner-approved forward-holdout
 confirmation (300 closed calls from 26 Nov). Live the engine already publishes almost only shorts (102 of 106 since 4 Nov).
 Next: why the models' long calls are wrong (label / feature asymmetry), not another filter. Tests `tests/test_longs_v37.py`.
+- **Why longs lose** (`python -m app.research longs-why`, `research_longs_why.py`, workflow `research-longs-why.yml`,
+  `results/longs-why-latest.json`, 29 Nov; descriptive, no rule; `research_exits.ROW_HOOK` attaches per-call diagnostics).
+  Next-candle direction of LONG calls is right only 36 % (tune) / 35 % (test) against a 50 % / 48 % base rate of up candles
+  (skill -14 points on both parts); SHORT calls 51 % vs 50 % (no skill either way). `decide()` is symmetric in code - the
+  fault is in what the inputs say at long calls, not a sign error. Grade B carries the loss (tune B -0.117R, A +0.010R; 9 %
+  of longs are A). Stops: longs 56 % stopped on test vs shorts 42 %. By quarter both sides follow the market: longs earn only
+  in strong up quarters (2024-Q4 +9R, 2025-Q3 +19R), shorts only in down quarters; 2026-Q4 longs -70R, shorts +53R.
+  So the positive total is mostly the falling market, not direction skill. Next: per-timeframe / per-model split of the
+  long hit rate (which model or tilt component leans up at the wrong moment). Tests `tests/test_longs_why.py`.
