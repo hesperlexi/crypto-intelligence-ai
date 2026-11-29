@@ -1,8 +1,8 @@
 {
-  "at": "2026-11-29T06:08:33.341Z",
-  "sha": "c6291571dc4966846aea0124d2ee2a2562c5bdae",
-  "total": 144,
-  "passed": 144,
+  "at": "2026-11-29T06:11:15.494Z",
+  "sha": "5f3adb9d2cebd5cfbf178417bb8285c56da735ec",
+  "total": 145,
+  "passed": 145,
   "failed": 0,
   "results": [
     {
@@ -326,7 +326,7 @@
       "ok": true
     },
     {
-      "name": "jobs create: backtest",
+      "name": "jobs create: backtest / replay are admin jobs now (v3.7) - a member is denied, the admin is not",
       "ok": true
     },
     {
@@ -439,6 +439,10 @@
     },
     {
       "name": "health_admin: only the admin reads the full status (v2.68)",
+      "ok": true
+    },
+    {
+      "name": "alerts / backtests views: only the admin reads them (v3.7); a member still reads their own alerts view",
       "ok": true
     },
     {
