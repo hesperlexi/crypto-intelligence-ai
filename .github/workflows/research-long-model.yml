@@ -60,7 +60,7 @@ jobs:
             printf '{"ok": false, "command": "long-model", "reason": "engine state cache not restored", "commit": "%s"}\n' "${GITHUB_SHA}" > ../out/long-model-latest.json
           else
             python -m app.research long-model --budget "${{ github.event.inputs.budget || '9000' }}" --out ../out/long-model-latest.json > /dev/null 2> ../err.txt \
-              || python3 -c "import json,sys; print(json.dumps({'ok': False, 'command': 'long-model', 'reason': open('../err.txt').read()[-1500:]}))" > ../out/long-model-latest.json
+              || python3 -c "import json,sys; print(json.dumps({'ok': False, 'command': 'long-model', 'reason': ''.join(l for l in open('../err.txt') if 'backend/app' in l or not l.startswith(' '))[-2500:]}))" > ../out/long-model-latest.json
           fi
           cp ../out/long-model-latest.json ../out/long-model-$stamp.json
           echo "cache key: ${{ steps.state.outputs.cache-matched-key }}" > ../out/long-model-source.txt

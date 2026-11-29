@@ -109,10 +109,14 @@ def fit_scores(train: list[dict[str, Any]], evalu: list[dict[str, Any]], keeps: 
         return None
     m = HistGradientBoostingClassifier(max_depth=3, learning_rate=0.05, max_iter=150, min_samples_leaf=20,
                                        l2_regularization=1.0, random_state=7)
-    m.fit(xa, ya)
-    sb, se = m.predict_proba(_xy(b)[0])[:, 1], m.predict_proba(_xy(evalu)[0])[:, 1]
+    # a feature with no value at all in the fitting calls (e.g. a context series missing) breaks the binning: leave it out
+    cols = np.where(np.isfinite(xa).sum(axis=0) >= 2)[0]
+    if not len(cols):
+        return None
+    m.fit(xa[:, cols], ya)
+    sb, se = m.predict_proba(_xy(b)[0][:, cols])[:, 1], m.predict_proba(_xy(evalu)[0][:, cols])[:, 1]
     return {"scores": se, "thr": {k: float(np.quantile(sb, 1 - share)) for k, share in keeps.items()},
-            "fit_n": len(a), "calib_n": len(b)}
+            "fit_n": len(a), "calib_n": len(b), "features_used": int(len(cols))}
 
 
 def _auc(y: np.ndarray, s: np.ndarray) -> float | None:

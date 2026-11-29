@@ -29,3 +29,13 @@ def test_model_separates_a_real_signal_and_keeps_the_asked_share():
 
 def test_too_few_calls_returns_none_so_every_long_is_kept():
     assert LM.fit_scores(_calls(60, 3), _calls(20, 4), LM.KEEPS) is None
+
+
+def test_a_feature_with_no_values_is_left_out():
+    tr, ev = _calls(600, 5), _calls(100, 6)
+    for t in tr + ev:
+        t["g"]["breadth24"] = float("nan")
+    for t in ev:
+        t["ts"] += 10**10
+    r = LM.fit_scores(tr, ev, LM.KEEPS)
+    assert r["features_used"] == len(LM.NAMES) - 1 and len(r["scores"]) == 100
