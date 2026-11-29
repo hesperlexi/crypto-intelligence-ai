@@ -1,0 +1,276 @@
+{
+ "ok": true,
+ "command": "ablation",
+ "group": "label",
+ "timeframes": {
+  "1h": {
+   "coins_done": 41,
+   "skipped": [
+    "HYPE/USDT: control not evaluated: HYPE/USDT 1h: span too short to split; band_narrow not evaluated: HYPE/USDT 1h: span too short to split; band_x2 not evaluated: HYPE/USDT 1h: span too short to split; h3 not eva",
+    "WLD/USDT: h3 not evaluated: WLD/USDT 1h",
+    "XAG/USDT: time budget",
+    "XAUT/USDT: time budget",
+    "XLM/USDT: time budget",
+    "XRP/USDT: time budget",
+    "ZEC/USDT: time budget"
+   ],
+   "control": {
+    "trades": 396,
+    "avg_r": -0.0024,
+    "total_r": -0.97,
+    "win_rate": 0.518,
+    "series": 41,
+    "brier_mean": 0.65149,
+    "log_loss_mean": 1.07721,
+    "drawdown_r_sum": 93.65
+   },
+   "band_narrow": {
+    "trades": 336,
+    "avg_r": 0.0026,
+    "total_r": 0.89,
+    "win_rate": 0.53,
+    "series": 41,
+    "brier_mean": 0.56647,
+    "log_loss_mean": 0.90904,
+    "drawdown_r_sum": 84.48
+   },
+   "band_x2": {
+    "trades": 346,
+    "avg_r": -0.0024,
+    "total_r": -0.81,
+    "win_rate": 0.523,
+    "series": 41,
+    "brier_mean": 0.61577,
+    "log_loss_mean": 1.03191,
+    "drawdown_r_sum": 87.55
+   },
+   "h3": {
+    "trades": 270,
+    "avg_r": -0.0182,
+    "total_r": -4.91,
+    "win_rate": 0.474,
+    "series": 41,
+    "brier_mean": 0.65702,
+    "log_loss_mean": 1.10173,
+    "drawdown_r_sum": 75.4
+   },
+   "h6": {
+    "trades": 209,
+    "avg_r": -0.0188,
+    "total_r": -3.93,
+    "win_rate": 0.507,
+    "series": 41,
+    "brier_mean": 0.65716,
+    "log_loss_mean": 1.10017,
+    "drawdown_r_sum": 58.67
+   },
+   "band_narrow_vs_control": {
+    "n_series": 41,
+    "share_better": 0.527,
+    "ci90_r_per_trade": [
+     -0.0734,
+     0.0899
+    ],
+    "brier_better_share": 1.0
+   },
+   "band_narrow_tune": {
+    "trades": 848,
+    "avg_r": -0.0355,
+    "total_r": -30.08,
+    "win_rate": 0.493,
+    "series": 41,
+    "brier_mean": null,
+    "log_loss_mean": null,
+    "drawdown_r_sum": 149.82
+   },
+   "control_tune": {
+    "trades": 996,
+    "avg_r": -0.055,
+    "total_r": -54.82,
+    "win_rate": 0.494,
+    "series": 41,
+    "brier_mean": null,
+    "log_loss_mean": null,
+    "drawdown_r_sum": 173.36
+   },
+   "band_narrow_tune_vs_control": {
+    "n_series": 41,
+    "share_better": 0.849,
+    "ci90_r_per_trade": [
+     -0.0142,
+     0.0588
+    ]
+   },
+   "band_x2_vs_control": {
+    "n_series": 41,
+    "share_better": 0.518,
+    "ci90_r_per_trade": [
+     -0.0569,
+     0.0666
+    ],
+    "brier_better_share": 0.976
+   },
+   "band_x2_tune": {
+    "trades": 970,
+    "avg_r": -0.1078,
+    "total_r": -104.6,
+    "win_rate": 0.47,
+    "series": 41,
+    "brier_mean": null,
+    "log_loss_mean": null,
+    "drawdown_r_sum": 197.19
+   },
+   "band_x2_tune_vs_control": {
+    "n_series": 41,
+    "share_better": 0.027,
+    "ci90_r_per_trade": [
+     -0.1002,
+     -0.0063
+    ]
+   },
+   "h3_vs_control": {
+    "n_series": 41,
+    "share_better": 0.402,
+    "ci90_r_per_trade": [
+     -0.0788,
+     0.0582
+    ],
+    "brier_better_share": 0.122
+   },
+   "h3_tune": {
+    "trades": 752,
+    "avg_r": -0.0536,
+    "total_r": -40.33,
+    "win_rate": 0.475,
+    "series": 41,
+    "brier_mean": null,
+    "log_loss_mean": null,
+    "drawdown_r_sum": 155.03
+   },
+   "h3_tune_vs_control": {
+    "n_series": 41,
+    "share_better": 0.625,
+    "ci90_r_per_trade": [
+     -0.0442,
+     0.0755
+    ]
+   },
+   "h6_vs_control": {
+    "n_series": 41,
+    "share_better": 0.428,
+    "ci90_r_per_trade": [
+     -0.0835,
+     0.0684
+    ],
+    "brier_better_share": 0.122
+   },
+   "h6_tune": {
+    "trades": 610,
+    "avg_r": -0.0724,
+    "total_r": -44.14,
+    "win_rate": 0.469,
+    "series": 41,
+    "brier_mean": null,
+    "log_loss_mean": null,
+    "drawdown_r_sum": 129.17
+   },
+   "h6_tune_vs_control": {
+    "n_series": 41,
+    "share_better": 0.639,
+    "ci90_r_per_trade": [
+     -0.037,
+     0.0521
+    ]
+   }
+  }
+ },
+ "same_as_control": {
+  "1h": []
+ },
+ "models": {
+  "1h": {
+   "control": [
+    "prior_baseline",
+    "prev_candle",
+    "logistic",
+    "technical_rules",
+    "random_forest",
+    "hist_gbm",
+    "xgboost",
+    "lightgbm",
+    "arima"
+   ],
+   "band_narrow": [
+    "prior_baseline",
+    "prev_candle",
+    "logistic",
+    "technical_rules",
+    "random_forest",
+    "hist_gbm",
+    "xgboost",
+    "lightgbm",
+    "arima"
+   ],
+   "band_x2": [
+    "prior_baseline",
+    "prev_candle",
+    "logistic",
+    "technical_rules",
+    "random_forest",
+    "hist_gbm",
+    "xgboost",
+    "lightgbm",
+    "arima"
+   ],
+   "h3": [
+    "prior_baseline",
+    "prev_candle",
+    "logistic",
+    "technical_rules",
+    "random_forest",
+    "hist_gbm",
+    "xgboost",
+    "lightgbm",
+    "arima"
+   ],
+   "h6": [
+    "prior_baseline",
+    "prev_candle",
+    "logistic",
+    "technical_rules",
+    "random_forest",
+    "hist_gbm",
+    "xgboost",
+    "lightgbm",
+    "arima"
+   ]
+  }
+ },
+ "seconds": 18049.5,
+ "method": "Model ablation study (owner, 24 Nov 2026: \"concentrate on how many models actually improve the final decision\").\nREAD-ONLY on production: runs on a private copy of the engine state, never saves it, never activates anything live.\n\n`python -m app.research ablation --timeframes 4h --variants g1 --budget 18000`\n\nFor every active coin of the timeframe the model bundle is retrained several ways on the SAME, latest data and each one is\njudged on the untouched test split with the live decision rules and the record's exits + costs (research_engine.evaluate):\n\n  control         today's live model set for that timeframe (settings.model_exclude applied, deep models off as live)\n  no_<model>      the live set without one model                       -> does that model add anything?\n  <model>_only    one model alone (+ the two baselines, which carry no weight) -> is the ensemble better than its parts?\n  with_deep       the live set + LSTM / GRU / Transformer               -> do deep models add anything?\n\nGroups (one CI job each, so every job fits in the 6-hour limit):\n  g1  no_random_forest, no_logistic, no_technical_rules, logistic_only\n  g2  no_xgboost, no_lightgbm, no_hist_gbm, xgboost_only\n  g3  no_arima, random_forest_only, boosting_only, with_deep\n\nPer variant: trading result (net R, per trade, win rate), the ensemble's out-of-sample Brier score and log loss from the\nwalk-forward, and a series bootstrap of the R difference vs control (share of resamples better, 90 % interval).\nThe champion / challenger guard is switched OFF inside the study (otherwise a variant could be refused and the old model\nevaluated in its place).",
+ "multiple_testing": {
+  "method": "holm",
+  "alpha": 0.050000000000000044,
+  "min_bootstrap_share": 0.95,
+  "n_variants": 0,
+  "n_scored": 0,
+  "n_computed": 0,
+  "variants": [],
+  "variants_registered_before_outcomes": false,
+  "variants_sha1": null
+ },
+ "reproducibility": {
+  "seed": 7,
+  "n_boot": 2000,
+  "engine_version": "2.65.0",
+  "base_fingerprint": null,
+  "evidence": "historical test split (spent since 21 Nov 2026: exploratory only)"
+ },
+ "holdout": {
+  "start_utc": "2026-11-26T00:00:00Z",
+  "needed": 300,
+  "locked": true,
+  "closed": 5
+ },
+ "study": "ablation"
+}
