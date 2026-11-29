@@ -1854,6 +1854,6 @@ side by regime. `research_exits.follow_x` options `stop_scale`, `same_bar`; repl
 condition on both parts: BTC 4h up-trend (tune -0.094R / test -0.137R), range, down-trend (-0.135 / -0.268), coin up-trend
 (-0.087 / -0.222), BTC 24 h up (-0.110 / -0.316), 15m (-0.218 / -0.314), 4h (-0.054 / -0.176). No regime rescues them.
 Eight registered rules: seven "longs only when ..." all INCONCLUSIVE (< 100 calls differ; best longs_both_up +32.8R,
-DD 26.5R); `no_longs` raw PASS (+39.4R, DD 24.8R) - at most PROVISIONAL, live only after an owner-approved forward-holdout
+DD 26.5R); `no_longs` raw PASS (+39.4R, DD 24.8R, bootstrap 98 %) but FAIL after Holm over 8 tests (p_adj 0.14) - not live; only after an owner-approved forward-holdout
 confirmation (300 closed calls from 26 Nov). Live the engine already publishes almost only shorts (102 of 106 since 4 Nov).
 Next: why the models' long calls are wrong (label / feature asymmetry), not another filter. Tests `tests/test_longs_v37.py`.
