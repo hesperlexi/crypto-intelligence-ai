@@ -1,0 +1,276 @@
+{
+ "ok": true,
+ "command": "ablation",
+ "group": "label",
+ "timeframes": {
+  "4h": {
+   "coins_done": 40,
+   "skipped": [
+    "ANTHROPIC/USDT: control not evaluated: ANTHROPIC/USDT 4h: no model / too few out-of-sample bars; band_narrow not evaluated: ANTHROPIC/USDT 4h: no model / too few out-of-sample bars; band_x2 not evaluated: ANTHROPIC/U",
+    "GRAM/USDT: control not evaluated: GRAM/USDT 4h: no model / too few out-of-sample bars; band_narrow not evaluated: GRAM/USDT 4h: no model / too few out-of-sample bars; band_x2 not evaluated: GRAM/USDT 4h: no mode",
+    "MSTRB/USDT: control not evaluated: MSTRB/USDT 4h: no model / too few out-of-sample bars; band_narrow not evaluated: MSTRB/USDT 4h: no model / too few out-of-sample bars; band_x2 not evaluated: MSTRB/USDT 4h: no m",
+    "NVDAB/USDT: control not evaluated: NVDAB/USDT 4h: no model / too few out-of-sample bars; band_narrow not evaluated: NVDAB/USDT 4h: no model / too few out-of-sample bars; band_x2 not evaluated: NVDAB/USDT 4h: no m",
+    "SPCXB/USDT: control not evaluated: SPCXB/USDT 4h: no model / too few out-of-sample bars; band_narrow not evaluated: SPCXB/USDT 4h: no model / too few out-of-sample bars; band_x2 not evaluated: SPCXB/USDT 4h: no m",
+    "XAUT/USDT: control not evaluated: XAUT/USDT 4h: no model / too few out-of-sample bars; band_narrow not evaluated: XAUT/USDT 4h: no model / too few out-of-sample bars; band_x2 not evaluated: XAUT/USDT 4h: no mode",
+    "ZEC/USDT: h3 not evaluated: ZEC/USDT 4h"
+   ],
+   "control": {
+    "trades": 618,
+    "avg_r": 0.056,
+    "total_r": 34.63,
+    "win_rate": 0.558,
+    "series": 40,
+    "brier_mean": 0.65535,
+    "log_loss_mean": 1.08086,
+    "drawdown_r_sum": 115.11
+   },
+   "band_narrow": {
+    "trades": 546,
+    "avg_r": 0.0878,
+    "total_r": 47.95,
+    "win_rate": 0.57,
+    "series": 40,
+    "brier_mean": 0.55623,
+    "log_loss_mean": 0.88134,
+    "drawdown_r_sum": 101.76
+   },
+   "band_x2": {
+    "trades": 642,
+    "avg_r": 0.0377,
+    "total_r": 24.17,
+    "win_rate": 0.536,
+    "series": 40,
+    "brier_mean": 0.62079,
+    "log_loss_mean": 1.03406,
+    "drawdown_r_sum": 138.92
+   },
+   "h3": {
+    "trades": 561,
+    "avg_r": 0.0411,
+    "total_r": 23.07,
+    "win_rate": 0.551,
+    "series": 40,
+    "brier_mean": 0.65531,
+    "log_loss_mean": 1.08065,
+    "drawdown_r_sum": 115.24
+   },
+   "h6": {
+    "trades": 576,
+    "avg_r": 0.0118,
+    "total_r": 6.81,
+    "win_rate": 0.538,
+    "series": 40,
+    "brier_mean": 0.66009,
+    "log_loss_mean": 1.08868,
+    "drawdown_r_sum": 116.72
+   },
+   "band_narrow_vs_control": {
+    "n_series": 40,
+    "share_better": 0.765,
+    "ci90_r_per_trade": [
+     -0.0307,
+     0.0694
+    ],
+    "brier_better_share": 0.975
+   },
+   "band_narrow_tune": {
+    "trades": 1374,
+    "avg_r": -0.0118,
+    "total_r": -16.23,
+    "win_rate": 0.51,
+    "series": 40,
+    "brier_mean": null,
+    "log_loss_mean": null,
+    "drawdown_r_sum": 223.86
+   },
+   "control_tune": {
+    "trades": 1651,
+    "avg_r": -0.001,
+    "total_r": -1.61,
+    "win_rate": 0.523,
+    "series": 40,
+    "brier_mean": null,
+    "log_loss_mean": null,
+    "drawdown_r_sum": 209.42
+   },
+   "band_narrow_tune_vs_control": {
+    "n_series": 40,
+    "share_better": 0.333,
+    "ci90_r_per_trade": [
+     -0.0383,
+     0.0201
+    ]
+   },
+   "band_x2_vs_control": {
+    "n_series": 40,
+    "share_better": 0.325,
+    "ci90_r_per_trade": [
+     -0.0825,
+     0.0458
+    ],
+    "brier_better_share": 1.0
+   },
+   "band_x2_tune": {
+    "trades": 1609,
+    "avg_r": -0.0192,
+    "total_r": -30.85,
+    "win_rate": 0.508,
+    "series": 40,
+    "brier_mean": null,
+    "log_loss_mean": null,
+    "drawdown_r_sum": 242.28
+   },
+   "band_x2_tune_vs_control": {
+    "n_series": 40,
+    "share_better": 0.196,
+    "ci90_r_per_trade": [
+     -0.0558,
+     0.0167
+    ]
+   },
+   "h3_vs_control": {
+    "n_series": 40,
+    "share_better": 0.263,
+    "ci90_r_per_trade": [
+     -0.0717,
+     0.0285
+    ],
+    "brier_better_share": 0.5
+   },
+   "h3_tune": {
+    "trades": 1234,
+    "avg_r": 0.0068,
+    "total_r": 8.45,
+    "win_rate": 0.523,
+    "series": 40,
+    "brier_mean": null,
+    "log_loss_mean": null,
+    "drawdown_r_sum": 185.26
+   },
+   "h3_tune_vs_control": {
+    "n_series": 40,
+    "share_better": 0.62,
+    "ci90_r_per_trade": [
+     -0.0298,
+     0.0382
+    ]
+   },
+   "h6_vs_control": {
+    "n_series": 40,
+    "share_better": 0.084,
+    "ci90_r_per_trade": [
+     -0.1054,
+     0.0101
+    ],
+    "brier_better_share": 0.35
+   },
+   "h6_tune": {
+    "trades": 1194,
+    "avg_r": 0.0262,
+    "total_r": 31.3,
+    "win_rate": 0.537,
+    "series": 40,
+    "brier_mean": null,
+    "log_loss_mean": null,
+    "drawdown_r_sum": 170.74
+   },
+   "h6_tune_vs_control": {
+    "n_series": 40,
+    "share_better": 0.88,
+    "ci90_r_per_trade": [
+     -0.0097,
+     0.0475
+    ]
+   }
+  }
+ },
+ "same_as_control": {
+  "4h": []
+ },
+ "models": {
+  "4h": {
+   "control": [
+    "prior_baseline",
+    "prev_candle",
+    "logistic",
+    "technical_rules",
+    "random_forest",
+    "hist_gbm",
+    "xgboost",
+    "lightgbm",
+    "arima"
+   ],
+   "band_narrow": [
+    "prior_baseline",
+    "prev_candle",
+    "logistic",
+    "technical_rules",
+    "random_forest",
+    "hist_gbm",
+    "xgboost",
+    "lightgbm",
+    "arima"
+   ],
+   "band_x2": [
+    "prior_baseline",
+    "prev_candle",
+    "logistic",
+    "technical_rules",
+    "random_forest",
+    "hist_gbm",
+    "xgboost",
+    "lightgbm",
+    "arima"
+   ],
+   "h3": [
+    "prior_baseline",
+    "prev_candle",
+    "logistic",
+    "technical_rules",
+    "random_forest",
+    "hist_gbm",
+    "xgboost",
+    "lightgbm",
+    "arima"
+   ],
+   "h6": [
+    "prior_baseline",
+    "prev_candle",
+    "logistic",
+    "technical_rules",
+    "random_forest",
+    "hist_gbm",
+    "xgboost",
+    "lightgbm",
+    "arima"
+   ]
+  }
+ },
+ "seconds": 18095.6,
+ "method": "Model ablation study (owner, 24 Nov 2026: \"concentrate on how many models actually improve the final decision\").\nREAD-ONLY on production: runs on a private copy of the engine state, never saves it, never activates anything live.\n\n`python -m app.research ablation --timeframes 4h --variants g1 --budget 18000`\n\nFor every active coin of the timeframe the model bundle is retrained several ways on the SAME, latest data and each one is\njudged on the untouched test split with the live decision rules and the record's exits + costs (research_engine.evaluate):\n\n  control         today's live model set for that timeframe (settings.model_exclude applied, deep models off as live)\n  no_<model>      the live set without one model                       -> does that model add anything?\n  <model>_only    one model alone (+ the two baselines, which carry no weight) -> is the ensemble better than its parts?\n  with_deep       the live set + LSTM / GRU / Transformer               -> do deep models add anything?\n\nGroups (one CI job each, so every job fits in the 6-hour limit):\n  g1  no_random_forest, no_logistic, no_technical_rules, logistic_only\n  g2  no_xgboost, no_lightgbm, no_hist_gbm, xgboost_only\n  g3  no_arima, random_forest_only, boosting_only, with_deep\n\nPer variant: trading result (net R, per trade, win rate), the ensemble's out-of-sample Brier score and log loss from the\nwalk-forward, and a series bootstrap of the R difference vs control (share of resamples better, 90 % interval).\nThe champion / challenger guard is switched OFF inside the study (otherwise a variant could be refused and the old model\nevaluated in its place).",
+ "multiple_testing": {
+  "method": "holm",
+  "alpha": 0.050000000000000044,
+  "min_bootstrap_share": 0.95,
+  "n_variants": 0,
+  "n_scored": 0,
+  "n_computed": 0,
+  "variants": [],
+  "variants_registered_before_outcomes": false,
+  "variants_sha1": null
+ },
+ "reproducibility": {
+  "seed": 7,
+  "n_boot": 2000,
+  "engine_version": "2.65.0",
+  "base_fingerprint": null,
+  "evidence": "historical test split (spent since 21 Nov 2026: exploratory only)"
+ },
+ "holdout": {
+  "start_utc": "2026-11-26T00:00:00Z",
+  "needed": 300,
+  "locked": true,
+  "closed": 5
+ },
+ "study": "ablation"
+}
