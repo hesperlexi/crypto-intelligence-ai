@@ -2539,7 +2539,7 @@
      ],
      "corrected_verdict": "INCONCLUSIVE",
      "corrected_reason": "only 42 calls differ (need 100)",
-     "p_adj_holm": 0.264,
+     "p_adj_holm": 0.288,
      "promotable": false
     },
     "1h": {
@@ -2787,7 +2787,7 @@
      ],
      "corrected_verdict": "INCONCLUSIVE",
      "corrected_reason": "only 95 calls differ (need 100)",
-     "p_adj_holm": 0.221,
+     "p_adj_holm": 0.2405,
      "promotable": false
     },
     "15m": {
@@ -4028,13 +4028,374 @@
     }
    }
   },
+  "extra": {
+   "basis": "base calls, net R after costs and funding; session = UTC hour of the call (asia 0-8, europe 8-14, us 14-21, late_us 21-24)",
+   "tune": {
+    "session": {
+     "asia": {
+      "n": 109,
+      "avg_r": -0.0624,
+      "total_r": -6.8,
+      "win_rate": 0.505,
+      "ci95": [
+       -0.2573,
+       0.1325
+      ]
+     },
+     "europe": {
+      "n": 97,
+      "avg_r": 0.1158,
+      "total_r": 11.23,
+      "win_rate": 0.577,
+      "ci95": [
+       -0.0989,
+       0.3305
+      ]
+     },
+     "us": {
+      "n": 119,
+      "avg_r": -0.1239,
+      "total_r": -14.74,
+      "win_rate": 0.454,
+      "ci95": [
+       -0.3133,
+       0.0655
+      ]
+     },
+     "late_us": {
+      "n": 32,
+      "avg_r": -0.1782,
+      "total_r": -5.7,
+      "win_rate": 0.438,
+      "ci95": [
+       -0.5594,
+       0.2031
+      ]
+     }
+    },
+    "side": {
+     "long": {
+      "n": 133,
+      "avg_r": -0.0344,
+      "total_r": -4.58,
+      "win_rate": 0.519,
+      "ci95": [
+       -0.217,
+       0.1481
+      ]
+     },
+     "short": {
+      "n": 224,
+      "avg_r": -0.051,
+      "total_r": -11.43,
+      "win_rate": 0.491,
+      "ci95": [
+       -0.1892,
+       0.0872
+      ]
+     }
+    },
+    "tf_side": {
+     "15m|long": {
+      "n": 96,
+      "avg_r": -0.0796,
+      "total_r": -7.64,
+      "win_rate": 0.51,
+      "ci95": [
+       -0.2929,
+       0.1337
+      ]
+     },
+     "15m|short": {
+      "n": 108,
+      "avg_r": -0.0519,
+      "total_r": -5.61,
+      "win_rate": 0.528,
+      "ci95": [
+       -0.2494,
+       0.1456
+      ]
+     },
+     "1h|long": {
+      "n": 0
+     },
+     "1h|short": {
+      "n": 17,
+      "avg_r": -0.5512,
+      "total_r": -9.37,
+      "win_rate": 0.235,
+      "ci95": [
+       -1.0015,
+       -0.1009
+      ]
+     },
+     "4h|long": {
+      "n": 37,
+      "avg_r": 0.0827,
+      "total_r": 3.06,
+      "win_rate": 0.541,
+      "ci95": [
+       -0.2718,
+       0.4371
+      ]
+     },
+     "4h|short": {
+      "n": 99,
+      "avg_r": 0.0358,
+      "total_r": 3.55,
+      "win_rate": 0.495,
+      "ci95": [
+       -0.1745,
+       0.2461
+      ]
+     }
+    }
+   },
+   "test": {
+    "session": {
+     "asia": {
+      "n": 57,
+      "avg_r": -0.1652,
+      "total_r": -9.41,
+      "win_rate": 0.404,
+      "ci95": [
+       -0.4578,
+       0.1274
+      ]
+     },
+     "europe": {
+      "n": 39,
+      "avg_r": 0.069,
+      "total_r": 2.69,
+      "win_rate": 0.538,
+      "ci95": [
+       -0.2788,
+       0.4168
+      ]
+     },
+     "us": {
+      "n": 43,
+      "avg_r": 0.0156,
+      "total_r": 0.67,
+      "win_rate": 0.512,
+      "ci95": [
+       -0.3215,
+       0.3528
+      ]
+     },
+     "late_us": {
+      "n": 7,
+      "avg_r": 0.0712,
+      "total_r": 0.5,
+      "win_rate": 0.571,
+      "ci95": [
+       -0.793,
+       0.9354
+      ]
+     }
+    },
+    "side": {
+     "long": {
+      "n": 30,
+      "avg_r": -0.5766,
+      "total_r": -17.3,
+      "win_rate": 0.233,
+      "ci95": [
+       -0.931,
+       -0.2221
+      ]
+     },
+     "short": {
+      "n": 116,
+      "avg_r": 0.1012,
+      "total_r": 11.74,
+      "win_rate": 0.543,
+      "ci95": [
+       -0.1007,
+       0.3032
+      ]
+     }
+    },
+    "tf_side": {
+     "15m|long": {
+      "n": 25,
+      "avg_r": -0.4847,
+      "total_r": -12.12,
+      "win_rate": 0.28,
+      "ci95": [
+       -0.9019,
+       -0.0675
+      ]
+     },
+     "15m|short": {
+      "n": 52,
+      "avg_r": 0.2209,
+      "total_r": 11.49,
+      "win_rate": 0.596,
+      "ci95": [
+       -0.0918,
+       0.5336
+      ]
+     },
+     "1h|long": {
+      "n": 0
+     },
+     "1h|short": {
+      "n": 4,
+      "avg_r": 0.2267,
+      "total_r": 0.91,
+      "win_rate": 0.5,
+      "ci95": [
+       -1.2322,
+       1.6855
+      ]
+     },
+     "4h|long": {
+      "n": 5,
+      "avg_r": -1.0358,
+      "total_r": -5.18,
+      "win_rate": 0.0,
+      "ci95": [
+       -1.0447,
+       -1.027
+      ]
+     },
+     "4h|short": {
+      "n": 60,
+      "avg_r": -0.0108,
+      "total_r": -0.65,
+      "win_rate": 0.5,
+      "ci95": [
+       -0.2782,
+       0.2566
+      ]
+     }
+    }
+   },
+   "rules": {
+    "skip_worst_session": {
+     "chosen_on_tune": "late_us",
+     "all": {
+      "verdict": "INCONCLUSIVE",
+      "reason": "only 7 calls differ (need 100)",
+      "base": {
+       "n": 146,
+       "avg_r": -0.038,
+       "total_r": -5.55,
+       "win_rate": 0.479,
+       "max_dd_r": 28.49,
+       "worst_streak": 5,
+       "profit_factor": 0.931,
+       "worst_5pct_r": -1.171
+      },
+      "new": {
+       "n": 139,
+       "avg_r": -0.0435,
+       "total_r": -6.05,
+       "win_rate": 0.475,
+       "max_dd_r": 25.47,
+       "worst_streak": 5,
+       "profit_factor": 0.922,
+       "worst_5pct_r": -1.171
+      },
+      "halves": {
+       "first_half": {
+        "base": {
+         "n": 73,
+         "avg_r": -0.1416,
+         "total_r": -10.34,
+         "win_rate": 0.438,
+         "max_dd_r": 19.12,
+         "worst_streak": 5,
+         "profit_factor": 0.754,
+         "worst_5pct_r": -1.059
+        },
+        "new": {
+         "n": 73,
+         "avg_r": -0.1416,
+         "total_r": -10.34,
+         "win_rate": 0.438,
+         "max_dd_r": 19.12,
+         "worst_streak": 5,
+         "profit_factor": 0.754,
+         "worst_5pct_r": -1.059
+        }
+       },
+       "second_half": {
+        "base": {
+         "n": 73,
+         "avg_r": 0.0655,
+         "total_r": 4.78,
+         "win_rate": 0.521,
+         "max_dd_r": 15.86,
+         "worst_streak": 4,
+         "profit_factor": 1.123,
+         "worst_5pct_r": -1.211
+        },
+        "new": {
+         "n": 66,
+         "avg_r": 0.0649,
+         "total_r": 4.28,
+         "win_rate": 0.515,
+         "max_dd_r": 13.41,
+         "worst_streak": 4,
+         "profit_factor": 1.121,
+         "worst_5pct_r": -1.212
+        }
+       }
+      },
+      "affected": 7,
+      "bootstrap_better_share": 0.468,
+      "p_value": 0.532,
+      "bootstrap_gain_r_5_50_95": [
+       -7.19,
+       0.0,
+       5.7
+      ],
+      "corrected_verdict": "INCONCLUSIVE",
+      "corrected_reason": "only 7 calls differ (need 100)",
+      "p_adj_holm": 1.0,
+      "promotable": false
+     }
+    }
+   }
+  },
+  "coverage": {
+   "15m": {
+    "series": 22,
+    "error": 0,
+    "no_bundle_or_short_oos": 9,
+    "split_too_small": 0,
+    "used": 13,
+    "oos_rows": 60250,
+    "test_rows": 18581
+   },
+   "1h": {
+    "series": 22,
+    "error": 0,
+    "no_bundle_or_short_oos": 9,
+    "split_too_small": 0,
+    "used": 13,
+    "oos_rows": 37052,
+    "test_rows": 10726
+   },
+   "4h": {
+    "series": 22,
+    "error": 0,
+    "no_bundle_or_short_oos": 14,
+    "split_too_small": 0,
+    "used": 8,
+    "oos_rows": 25728,
+    "test_rows": 7477
+   }
+  },
   "selfcheck": {
    "same": 0,
    "diff": 0
   },
   "skipped": [],
   "skipped_n": 0,
-  "seconds": 18.9,
+  "seconds": 24.6,
   "notes": [
    "v3.6 TP/SL study (owner brief 29 Nov 2026: \"independently redesign and validate the TP/SL methodology\"). Research only."
   ]
@@ -4043,9 +4404,9 @@
   "method": "holm",
   "alpha": 0.050000000000000044,
   "min_bootstrap_share": 0.95,
-  "n_variants": 36,
-  "n_scored": 36,
-  "n_computed": 36,
+  "n_variants": 39,
+  "n_scored": 37,
+  "n_computed": 37,
   "variants": [
    "sl_075/all",
    "sl_075/15m",
@@ -4082,10 +4443,13 @@
    "bar_touch/all",
    "bar_touch/15m",
    "bar_touch/1h",
-   "bar_touch/4h"
+   "bar_touch/4h",
+   "skip_worst_session/all",
+   "skip_longs/all",
+   "skip_shorts/all"
   ],
   "variants_registered_before_outcomes": true,
-  "variants_sha1": "752656f4f562"
+  "variants_sha1": "aede3c7e5613"
  },
  "reproducibility": {
   "seed": 7,
