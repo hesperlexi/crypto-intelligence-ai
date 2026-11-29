@@ -40,6 +40,8 @@ VARIANTS: dict[str, dict[str, Any]] = {
 }
 OPT_KEYS = ("arm", "lock", "back", "split", "tp1_lock", "trail_r", "fail_n", "fail_r", "trend_n", "stop_scale", "same_bar")
 EXTRA: Any = None
+ROW_HOOK: Any = None          # v3.7: ROW_HOOK(ctx, dd, part, mask, trades) - attach per-call diagnostics while the context exists
+EXTRA_RT: Any = None          # v3.7: like EXTRA but called with (res, rt) - breakdowns that need candles
 import os as _os
 if _os.environ.get("RESEARCH_EXITS_VARIANTS"):
     _keep = {"base", *_os.environ["RESEARCH_EXITS_VARIANTS"].split(",")}
@@ -256,8 +258,11 @@ def replay(db_url: str, budget_s: float, raw: bool = False) -> dict[str, Any]:
                 S.follow = (lambda *a, _o=opts, **k: follow_x(*a, **k, **_o)) if opts else orig_follow
                 S.ladder = (lambda side, e, st, mult=None, _l=lad: orig_ladder(side, e, st, _l)) if lad else orig_ladder
                 for part, m in (("tune", tune), ("test", test)):
-                    tr = V._with_funding(ctx, dd, SP.run_series(ctx, paths, m, dd, entry_mode="old", news=news))
-                    res[name][part] += [{**t, "side": int(dd["side"][t["j"]]), "tf": tf, "sym": s} for t in tr]
+                    tr = V._with_funding(ctx, dd, SP.run_series(ctx, paths, m, dd, entry_mode=v.get("entry_mode", "old"), news=news))
+                    rows_ = [{**t, "side": int(dd["side"][t["j"]]), "tf": tf, "sym": s, "dec": str(dd["decision"][t["j"]])} for t in tr]
+                    if ROW_HOOK and name == "base":
+                        ROW_HOOK(ctx, dd, part, m, rows_)
+                    res[name][part] += rows_
             S.follow, S.ladder, SP.HORIZON_BARS = orig_follow, orig_ladder, orig_h
     finally:
         S.follow, S.ladder, SP.HORIZON_BARS = orig_follow, orig_ladder, orig_h
@@ -301,7 +306,7 @@ def replay(db_url: str, budget_s: float, raw: bool = False) -> dict[str, Any]:
             if b1:
                 row[tf] = std_verdict(b1, n1, affected=sum(1 for t in n1 if abs(rb.get((t["sym"], tf, int(t["ts"])), 1e9) - t["r"]) > 1e-9))
         standard[name] = row
-    extra = EXTRA(res) if EXTRA else None          # v3.6: optional breakdown of the base calls (sessions, sides)
+    extra = EXTRA_RT(res, rt) if EXTRA_RT else EXTRA(res) if EXTRA else None          # v3.6: optional breakdown of the base calls (sessions, sides)
     return {"variants": out, "verdict": verdict, "standard_verdict": standard, **({"extra": extra} if extra else {}), "coverage": cov, "selfcheck": check, "skipped": skipped[:20],
             "skipped_n": len(skipped), "seconds": round(time.time() - t0, 1),
             "notes": [__doc__.split("\n\n")[1].replace("\n", " ")]}

@@ -119,6 +119,9 @@ class Settings:
 
     # modelling
     neutral_band_sigma: float = field(default_factory=lambda: _f("NEUTRAL_BAND_SIGMA", 0.25))
+    # v3.7 research switch: the training label looks this many bars ahead (1 = next bar = live). Changed only inside the
+    # read-only label study (research_ablation group "label"); production stays 1 until a study proves otherwise.
+    label_horizon_bars: int = field(default_factory=lambda: int(_f("LABEL_HORIZON_BARS", 1)))
     # add context from the next higher timeframe (e.g. the 4h trend for the 1h model) to the model features
     use_htf_features: bool = field(default_factory=lambda: _b("USE_HTF_FEATURES", False))
     # ---- v2.17 AI add-on switches (owner, 4 Nov 2026). The strict holdout test (Holm-corrected block bootstrap,

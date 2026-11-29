@@ -245,7 +245,12 @@ def make_dataset(frame: Frame, btc: Frame | None = None, neutral_band: float | N
     c = i["close"]
     fwd = c.shift(-1) / c - 1
     thr = band * i["sigma_bar"]
-    y = pd.Series(np.where(fwd > thr, 2.0, np.where(fwd < -thr, 0.0, 1.0)), index=i.index).where(fwd.notna() & thr.notna())
+    h = max(1, int(getattr(settings, "label_horizon_bars", 1) or 1))
+    if h > 1:        # research only (v3.7 label study): direction over the next h bars, band widened by sqrt(h)
+        fwd_y, thr_y = c.shift(-h) / c - 1, thr * np.sqrt(h)
+    else:
+        fwd_y, thr_y = fwd, thr
+    y = pd.Series(np.where(fwd_y > thr_y, 2.0, np.where(fwd_y < -thr_y, 0.0, 1.0)), index=i.index).where(fwd_y.notna() & thr_y.notna())
     grp = np.where(i["regime"] >= 7, 3.0, np.where(i["regime"] >= 4, 2.0, np.where(i["regime"] <= 2, 0.0, 1.0)))
     meta = pd.DataFrame({
         "ts": i["ts"], "close": c, "sigma": i["sigma_bar"], "thr": thr, "fwd_ret": fwd, "y": y,
