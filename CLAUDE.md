@@ -1877,3 +1877,8 @@ person per day but each refused job still costs it one write) - a per-member pac
   = chat look (avatar rows, live text + caret, Stop, greeting, follow-up chips, bold / lists, growing input, conversation in
   sessionStorage `cia-chat-<uid>`). Engine: `ai_advisor.clean_text` also refuses `ADVICE_RE` / `FORECAST_RE` (briefing,
   coin reports, advisor notes, Guardian). Tests `tests/test_ai_text_v37.py`.
+- **Tabs re-arranged (owner, 29 Nov 2026, branch `tabs-v37`):** `hubs.ts` Market Intelligence = AI Intelligence · Market
+  regime · Risk · News · Money flow · Coins; Opportunities = Signals · Radar · Fast radar; Portfolio = Positions & risk ·
+  Trade · Community; Performance = Results · Quant desk · admin pages. Results tabs = Track record · Signal log · Demo bots;
+  the practice Leaderboard moved to Community (`/community?tab=leaderboard`, tabs Posts | Leaderboard; old
+  `/results?tab=leaderboard` redirects). Addresses unchanged.

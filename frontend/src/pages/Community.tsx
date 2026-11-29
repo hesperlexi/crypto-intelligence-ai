@@ -2,8 +2,9 @@
 // Stored in Firestore posts/{id}; the rules check the author, the username, the length and a 30-second pace
 // (post_meta/{uid}). Links are shown as plain text on purpose (no clickable links between members).
 import { collection, deleteDoc, doc, getDocs, limit, onSnapshot, orderBy, query, startAfter, writeBatch } from "firebase/firestore";
-import { PageHeader } from "../components/kit";
-import { Link } from "react-router-dom";
+import { PageHeader, TabStrip } from "../components/kit";
+import Leaderboard from "../components/Leaderboard";
+import { Link, useSearchParams } from "react-router-dom";
 import { FormEvent, memo, useEffect, useMemo, useState } from "react";
 import { Empty } from "../components/ui";
 import { UsernameForm } from "../components/AuthPanel";
@@ -135,11 +136,15 @@ export default function Community() {
   const lb = useApi<LbView>("/leaderboard").data;
   const badges = lb?.badges ?? {};
   const [, tick] = useState(0);
+  const [params, setParams] = useSearchParams();
+  const view = params.get("tab") === "leaderboard" ? "leaderboard" : "posts";   // v3.7: the practice leaderboard moved here from Results
   useEffect(() => { const t = window.setInterval(() => tick((n) => n + 1), 60_000); return () => window.clearInterval(t); }, []);   // "time ago"
   return (
     <div className="space-y-4">
       <PageHeader title="Community" sub="Members talk trades, questions and lessons." />
+      <TabStrip label="Community" value={view} options={[["posts", "Posts"], ["leaderboard", "Leaderboard"]] as const} onChange={(k) => setParams(k === "posts" ? {} : { tab: k }, { replace: true })} className="-mx-3 px-3 sm:mx-0 sm:px-0" />
       {/* v2.56: the feed beside a quiet rail (this month's practice leaders from the document already read, house rules) */}
+      {view === "leaderboard" ? <Leaderboard /> : (
       <div className="comm-grid">
       <div className="min-w-0 space-y-4">
       {s && s.username ? <Composer uid={s.uid} username={s.username} admin={admin} />
@@ -175,7 +180,7 @@ export default function Community() {
               ))}
             </ol>
           ) : <p className="mt-2 text-sm text-mute">No ranked members yet this month.</p>}
-          <Link to="/results?tab=leaderboard" className="mt-3 inline-block text-xs font-medium text-accent hover:underline">Full leaderboard ›</Link>
+          <Link to="/community?tab=leaderboard" className="mt-3 inline-block text-xs font-medium text-accent hover:underline">Full leaderboard ›</Link>
         </section>
         <section className="panel p-4 text-sm">
           <h2 className="font-semibold">Posting</h2>
@@ -187,6 +192,7 @@ export default function Community() {
         </section>
       </aside>
       </div>
+      )}
     </div>
   );
 }
