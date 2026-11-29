@@ -1859,3 +1859,12 @@ push tokens, config, admin / owner docs; auto-trade settings are clamped by the 
 is an allow-list. Left as notes (no change): `user_state/{uid}` and `auto_paper/{uid}` have no shape / size check (own doc only);
 a member can still spend shared free-plan writes by creating many `jobs` / `paper_trades` docs (the engine limits jobs per
 person per day but each refused job still costs it one write) - a per-member pacing doc like `post_meta` would close it.
+- **Write pacing step 1 (29 Nov 2026, live; branch `pacing`):** every member write of a practice account (`paper/{uid}_futures`,
+  `_spot`) carries `w_day` (UTC day) + `w_n` (writes that day) via `writeShapes.pace` (`put(tx, acc, patch)` in `paper.ts` /
+  `paperFutures.ts`; a reset keeps the count); a trade record is saved in a small transaction with a counted account write
+  (`saveTrade`: +1 account write per trade). Client limit `PAPER_WRITES_PER_DAY` 1500; "checked at" housekeeping stops 300
+  before it. Rules unchanged in step 1. **Step 2 = draft PR #6 (`pacing-rules`): the rules enforce it (count +1, ≤ 1500 / day,
+  trade only with a counted write; rules tests pass). Merge only after members' apps have loaded step 1 (a few days), or
+  older open tabs lose practice trading until refreshed.** Still open after step 2: `user_state`, `auto_paper`, `presence`,
+  `jobs`, `alerts`, `push_tokens`, `user_coins` have no daily cap (a full fix = one per-member counter doc touched by every
+  write, which doubles member writes; or the Blaze plan).
