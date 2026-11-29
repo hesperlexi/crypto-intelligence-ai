@@ -1,5 +1,5 @@
-deployed: {"version":"3.1.0","build":"0d1d1b5-202611290644"}
-live:     {"version":"3.1.0","build":"0d1d1b5-202611290644"}
+deployed: {"version":"3.1.0","build":"eaf1b76-202611290713"}
+live:     {"version":"3.1.0","build":"eaf1b76-202611290713"}
 
 == /
 HTTP/2 200 
@@ -26,8 +26,8 @@ HTTP/2 200
 cache-control: no-cache
 content-type: image/png
 == manifest icons
-"src": "/icons/icon-192.png?v=0d1d1b5-202611290644"
-"src": "/icons/icon-512.png?v=0d1d1b5-202611290644"
-"src": "/icons/maskable-192.png?v=0d1d1b5-202611290644"
+"src": "/icons/icon-192.png?v=eaf1b76-202611290713"
+"src": "/icons/icon-512.png?v=eaf1b76-202611290713"
+"src": "/icons/maskable-192.png?v=eaf1b76-202611290713"
 == update check present in the bundle
-frontend/dist/assets/index-CapuSW_l.js
+frontend/dist/assets/index-DVLI5ejd.js
