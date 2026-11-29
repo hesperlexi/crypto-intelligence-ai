@@ -76,9 +76,9 @@ data is shorter).
 
 ## I. GitHub
 Commits on `fable-autonomous-v36`; files added: `backend/app/research_tpsl_v36.py`,
-`.github/workflows/research-tpsl-v36.yml`, three test files, this report. Changed: `research_exits.py` (options off by
-default, self-check unchanged), `research.py`, `research_verdict.py`, `ml/trainer.py`, `config.py`, `views.py`,
-`frontend/src/components/ResultsBoard.tsx`. Removed: none. Migration: none. Rollback: revert the merge, or
+`.github/workflows/research-tpsl-v36.yml`, three test files, this report. Owner decision 29 Nov: approved, but the Results page stays as it is (the `ResultsBoard.tsx` change was dropped; the
+engine figures stay in the view). Changed: `research_exits.py` (options off by
+default, self-check unchanged), `research.py`, `research_verdict.py`, `ml/trainer.py`, `config.py`, `views.py`. Removed: none. Migration: none. Rollback: revert the merge, or
 `RESEARCH_ANCHOR_KEEP=0` for the prune behaviour alone.
 
 ## J. Not done in this pass (needs data, time or an owner decision)

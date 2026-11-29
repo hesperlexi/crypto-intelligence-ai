@@ -1835,13 +1835,13 @@ on that side (was 1). Tests `tests/test_tf_quota_v35.py`.
   from public 1m klines then live price every 2 s, Stop / Entry / TP1 lines, labels pushed apart), live trades, quant metrics, edge significance (R histogram, 95 %
   range, "TOO EARLY" < 30), decision trace, signal arrival heat grid. Seed `views/decisions_recent`.
 
-## v3.6 autonomous pass (29 Nov 2026, branch `fable-autonomous-v36`, PR; NOT merged / deployed - owner approval needed)
+## v3.6 autonomous pass (29 Nov 2026, branch `fable-autonomous-v36`, PR #3; owner approved and merged 29 Nov, Results page left untouched)
 Report `docs/audit/v36-autonomous-report.md`. (1) Research anchor models: `research_verdict.restore_anchor_models` (the frozen
 copy re-activates the newest pre-holdout version per series - nightly retraining had emptied the study base: 13 of 22 15m
 series left on 29 Nov) + `anchor_versions` kept by `trainer.prune_files` (`RESEARCH_ANCHOR_KEEP`, default on; files would
 have been pruned from 2 Dec). (2) `views.record_quality` → `track_record.live.quality` (whole record: one outcome class per
 call, TP1-3 / stop rates, expectancy % and R with 95 % interval, drawdown, verdict only ≥ 30) + `live.by_side`;
-`ResultsBoard.Quality` uses it for "since start" (it used the newest 150 rows). (3) Study `python -m app.research tpsl-v36`
+the Results page is NOT changed (owner, 29 Nov: "don't change the result page") - the figures are in the view for the Quant desk / later use. (3) Study `python -m app.research tpsl-v36`
 (`research_tpsl_v36.py`, workflow `research-tpsl-v36.yml`, `results/tpsl-v36-latest.json`, 522 test calls, base +8.8R /
 DD 39.2R): stop 0.75x / 1.25x / 1.5x, single exits at 1R / 1.5R / 2R, 50/50 at 1R+2R, same-candle order - none passes →
 TP/SL unchanged. Sessions carry no information. Longs lose on both parts (tune -0.106R, test -0.216R, intervals below 0);
