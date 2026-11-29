@@ -336,6 +336,7 @@ def track_record(rt: Runtime, bot_report: dict[str, Any] | None = None, limit: i
         return {**out, **roi_summary(xs)}
 
     by_tf = {tf: summ([x for x in closed if x["timeframe"] == tf]) for tf in sorted({x["timeframe"] for x in closed})}
+    by_side = {k: summ([x for x in closed if x["side"] == k]) for k in ("LONG", "SHORT")}     # v3.6: longs vs shorts, visible
     raw = {r["id"]: r for r in rows}
     quality = record_quality([{**x, "trough_r": raw[x["id"]].get("trough_r")} for x in closed],
                              {"open": sum(x["status"] == "OPEN" and x.get("fill_status") != "PENDING" for x in sigs),
@@ -383,7 +384,7 @@ def track_record(rt: Runtime, bot_report: dict[str, Any] | None = None, limit: i
     first = min((x["created_at"] for x in sigs), default=None)
     out = {"generated_at": now_ms(), "since": first, "record_since": since0 or None,
            "restart": restart_note(rt), "results_net": True, "withdrawn": _withdrawn(rt), "excluded_tests": excluded_tests(rt), "record_since_tf": record_since_tf(rt) or None, "testing_since": rt.db.get_setting("testing_since", None), "live": {"summary": summ(closed), "by_timeframe": by_tf,
-            "quality": quality,
+            "quality": quality, "by_side": by_side,
             "by_grade": by_grade, "open": sum(x["status"] == "OPEN" for x in sigs), "curve": curve[-500:],
             "not_filled": sum(x["status"] == "NOT_FILLED" for x in sigs), "void": sum(x["status"] == "VOID" for x in sigs),
             "signals": sigs[:limit]},
