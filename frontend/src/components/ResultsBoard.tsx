@@ -128,7 +128,7 @@ export default function ResultsBoard({ d, sigs, roi, admin, avgTested, proven }:
         {ps?.sample_note && <p className="px-4 pb-3 text-xs text-warn sm:px-6">{ps.sample_note}</p>}
       </section>
 
-      <Quality rows={inPeriod} />
+      <Quality rows={inPeriod} server={period === "all" ? (d as any)?.live?.quality : null} />
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Outcomes rows={inPeriod} />
         <Form rows={inPeriod.slice(0, 20)} months={weeks.months} />
@@ -139,8 +139,9 @@ export default function ResultsBoard({ d, sigs, roi, admin, avgTested, proven }:
 
 /** V3.0 results quality (owner brief: expectancy, profit factor, average win / loss, drawdown, sample size - not win
  *  rate alone) and the same figures per timeframe. All from the closed rows shown, after fees, equal size, no leverage. */
-function Quality({ rows }: { rows: Row[] }) {
-  const q = useMemo(() => {
+function Quality({ rows, server }: { rows: Row[]; server?: any }) {
+  // v3.6: "since start" figures come from the engine (the whole record); the page only holds the newest rows
+  const local = useMemo(() => {
     const ordered = [...rows].sort((a, b) => (a.closed_at ?? 0) - (b.closed_at ?? 0));
     const r = ordered.map((x) => x.return_pct as number);
     const wins = r.filter((x) => x > 0), losses = r.filter((x) => x <= 0);
@@ -156,6 +157,9 @@ function Quality({ rows }: { rows: Row[] }) {
       avgWin: wins.length ? gw / wins.length : null, avgLoss: losses.length ? -gl / losses.length : null, dd,
       tfs: [...byTf.entries()].sort((a, b) => ["15M", "1H", "4H", "12H", "1D", "3D"].indexOf(a[0]) - ["15M", "1H", "4H", "12H", "1D", "3D"].indexOf(b[0])) };
   }, [rows]);
+  const sv = server && isNum(server.closed) && server.closed >= local.n ? server : null;
+  const q = sv ? { ...local, n: sv.closed, total: sv.total_pct ?? local.total, avg: sv.expectancy_pct ?? null, pf: sv.profit_factor ?? null,
+    avgWin: sv.avg_win_pct ?? null, avgLoss: sv.avg_loss_pct ?? null, dd: sv.max_drawdown_pct ?? 0, rf: sv.recovery_factor ?? null } : local;
   return (
     <section className="panel p-0" aria-label="Quality of the results">
       <header className="card-head flex items-center justify-between border-b px-4 py-2.5"><h2 className="label">Quality of the results</h2>
@@ -173,6 +177,12 @@ function Quality({ rows }: { rows: Row[] }) {
           <span className="v3-pill v3-muted mr-2">Paper results</span>
           {q.n} closed signals{q.first ? `, ${new Date(q.first).toLocaleDateString(undefined, { day: "numeric", month: "short" })} – ${new Date(q.lastAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}` : ""}
           {q.fees > 0 ? ` · fees and funding already taken off: ${q.fees.toFixed(2)}% in total` : ""}. Real prices, no real money: nothing here is a live-money result.
+        </p>
+      )}
+      {sv && sv.closed > 0 && (
+        <p className="px-4 pt-2 text-xs text-mute sm:px-5">
+          Targets reached: TP1 <b className="num text-text">{Math.round(sv.tp1_rate * 100)}%</b> · TP2 <b className="num text-text">{Math.round(sv.tp2_rate * 100)}%</b> · TP3 <b className="num text-text">{Math.round(sv.tp3_rate * 100)}%</b> · stopped before any target <b className="num text-text">{Math.round(sv.stop_rate * 100)}%</b>
+          {isNum(sv.expectancy_r) ? <> · average per signal <b className={`num ${tone(sv.expectancy_r)}`}>{sv.expectancy_r > 0 ? "+" : ""}{sv.expectancy_r.toFixed(2)}R</b> (1R = the signal's own risk)</> : null}
         </p>
       )}
       {q.n > 0 && q.n < 30 && <p className="px-4 pb-1 pt-2 text-xs text-warn sm:px-5">{q.n} closed signals so far: too few to judge reliably (30 or more needed).</p>}

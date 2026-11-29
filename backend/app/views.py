@@ -336,6 +336,12 @@ def track_record(rt: Runtime, bot_report: dict[str, Any] | None = None, limit: i
         return {**out, **roi_summary(xs)}
 
     by_tf = {tf: summ([x for x in closed if x["timeframe"] == tf]) for tf in sorted({x["timeframe"] for x in closed})}
+    raw = {r["id"]: r for r in rows}
+    quality = record_quality([{**x, "trough_r": raw[x["id"]].get("trough_r")} for x in closed],
+                             {"open": sum(x["status"] == "OPEN" and x.get("fill_status") != "PENDING" for x in sigs),
+                              "waiting_entry": sum(x["status"] == "OPEN" and x.get("fill_status") == "PENDING" for x in sigs),
+                              "not_filled": sum(x["status"] == "NOT_FILLED" for x in sigs),
+                              "void": sum(x["status"] == "VOID" for x in sigs)})
     by_grade = {g: summ([x for x in closed if (x["grade"] or "-") == g]) for g in sorted({x["grade"] or "-" for x in closed})}
     curve, acc = [], 0.0
     acc_roi = 0.0
@@ -377,6 +383,7 @@ def track_record(rt: Runtime, bot_report: dict[str, Any] | None = None, limit: i
     first = min((x["created_at"] for x in sigs), default=None)
     out = {"generated_at": now_ms(), "since": first, "record_since": since0 or None,
            "restart": restart_note(rt), "results_net": True, "withdrawn": _withdrawn(rt), "excluded_tests": excluded_tests(rt), "record_since_tf": record_since_tf(rt) or None, "testing_since": rt.db.get_setting("testing_since", None), "live": {"summary": summ(closed), "by_timeframe": by_tf,
+            "quality": quality,
             "by_grade": by_grade, "open": sum(x["status"] == "OPEN" for x in sigs), "curve": curve[-500:],
             "not_filled": sum(x["status"] == "NOT_FILLED" for x in sigs), "void": sum(x["status"] == "VOID" for x in sigs),
             "signals": sigs[:limit]},
@@ -394,6 +401,77 @@ def track_record(rt: Runtime, bot_report: dict[str, Any] | None = None, limit: i
                                  "scored on the following period, which they never saw. A simulation, not live results."}}
     out["achievements"] = achievements(rt, out, bot_report)
     out["last_7d"] = recent_summary(rt)            # v2.16: Results "Last 7 days" card (same numbers as the Telegram card)
+    return out
+
+
+def record_quality(closed: list[dict[str, Any]], counts: dict[str, int] | None = None) -> dict[str, Any]:
+    """v3.6: deterministic quality figures of the WHOLE counted record (the page used to derive them from the newest 150
+    rows only, which silently goes wrong once the record is longer). `closed` = rows with a net `return_pct`, entry, stop,
+    status, hit flags. Every call belongs to exactly one outcome class:
+      full_win     all three targets (or the runner target) reached
+      partial_win  at least target 1 reached, the rest closed at the moved stop / time limit / by the admin, net > 0
+      partial_flat target 1 reached but the net result is <= 0 (fees ate it) - never shown as a win
+      time_win / time_loss   no target, closed at market by the time limit or the admin, by the sign of the net result
+      stopped      the original (or admin) stop before any target
+    R = net result / the call's planned risk (entry to the original stop). Figures in % assume equal size, no leverage."""
+    import numpy as np
+    rows = sorted(closed, key=lambda x: x.get("closed_at") or x.get("created_at") or 0)
+    n = len(rows)
+    out: dict[str, Any] = {"closed": n, "min_sample": MIN_SAMPLE, "sample_note": sample_note(n), "net": True,
+                           "unresolved": dict(counts or {})}
+    if not n:
+        return out
+    ret = np.array([float(x["return_pct"]) for x in rows], float)
+    risk = np.array([abs(float(x["entry"]) - float(x["stop"])) / float(x["entry"]) * 100
+                     if x.get("entry") and x.get("stop") is not None else np.nan for x in rows], float)
+    ok = np.isfinite(risk) & (risk > 0)
+    r = ret[ok] / risk[ok]
+    cls = {"full_win": 0, "partial_win": 0, "partial_flat": 0, "time_win": 0, "time_loss": 0, "stopped": 0}
+    hit = np.zeros((n, 3), bool)
+    for i, x in enumerate(rows):
+        st = x.get("status")
+        h1 = bool(x.get("tp1_hit")) or st in ("TP1", "TP2", "TP3")
+        h2 = bool(x.get("tp2_hit")) or st in ("TP2", "TP3")
+        h3 = bool(x.get("tp3_hit")) or st == "TP3"
+        hit[i] = (h1, h2, h3)
+        if st == "TP3":
+            cls["full_win"] += 1
+        elif h1:
+            cls["partial_win" if ret[i] > 0 else "partial_flat"] += 1
+        elif st == "STOPPED":
+            cls["stopped"] += 1
+        else:
+            cls["time_win" if ret[i] > 0 else "time_loss"] += 1
+    wins, losses = ret[ret > 0], ret[ret <= 0]
+
+    def dd(v: Any) -> float:
+        return _max_drawdown([float(a) for a in v])
+
+    def mean_of(key: str) -> float | None:
+        v = [float(x[key]) for x in rows if x.get(key) is not None]
+        return float(np.mean(v)) if v else None
+    hold = [(x["closed_at"] - (x.get("filled_at") or x["created_at"])) / 3_600_000 for x in rows
+            if x.get("closed_at") and (x.get("filled_at") or x.get("created_at"))]
+    out.update({
+        "outcomes": cls, "wins": int(len(wins)), "losses": int(len(losses)), "win_rate": float(len(wins) / n),
+        "tp1_rate": float(hit[:, 0].mean()), "tp2_rate": float(hit[:, 1].mean()), "tp3_rate": float(hit[:, 2].mean()),
+        "stop_rate": float(cls["stopped"] / n),
+        "expectancy_pct": float(ret.mean()), "total_pct": float(ret.sum()),
+        "avg_win_pct": float(wins.mean()) if len(wins) else None, "avg_loss_pct": float(losses.mean()) if len(losses) else None,
+        "payoff_ratio": float(wins.mean() / -losses.mean()) if len(wins) and len(losses) and losses.mean() < 0 else None,
+        "profit_factor": float(wins.sum() / -losses.sum()) if len(losses) and losses.sum() < 0 else None,
+        "max_drawdown_pct": dd(ret), "recovery_factor": float(ret.sum() / dd(ret)) if dd(ret) > 0 else None,
+        "streak": _streak([float(a) for a in ret]),
+        "avg_hold_h": float(np.mean(hold)) if hold else None,
+        "avg_peak_r": mean_of("peak_r"), "avg_trough_r": mean_of("trough_r"),
+    })
+    if len(r):
+        se = float(r.std(ddof=1) / np.sqrt(len(r))) if len(r) > 1 else None
+        out.update({"r_n": int(len(r)), "expectancy_r": float(r.mean()), "total_r": float(r.sum()), "max_drawdown_r": dd(r),
+                    "ci95_r": [float(r.mean() - 1.96 * se), float(r.mean() + 1.96 * se)] if se is not None else None,
+                    # a verdict needs a sample: under MIN_SAMPLE nothing is called an edge
+                    "verdict": "too_early" if len(r) < MIN_SAMPLE or se is None else
+                               "positive" if r.mean() - 1.96 * se > 0 else "negative" if r.mean() + 1.96 * se < 0 else "not_proven"})
     return out
 
 
