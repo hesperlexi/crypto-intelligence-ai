@@ -362,6 +362,338 @@
        "avg_r": 1.5081
       }
      }
+    },
+    "long_detail": {
+     "by_tf": {
+      "15m": {
+       "n": 283,
+       "hit_rate": 0.353,
+       "avg_r": -0.2175,
+       "model_alone_hit": 0.484,
+       "model_alone_n": 82754,
+       "base_rate": 0.459
+      },
+      "1h": {
+       "n": 14,
+       "hit_rate": 0.357,
+       "avg_r": -0.0344,
+       "model_alone_hit": 0.488,
+       "model_alone_n": 60725,
+       "base_rate": 0.464
+      },
+      "4h": {
+       "n": 596,
+       "hit_rate": 0.364,
+       "avg_r": -0.0543,
+       "model_alone_hit": 0.509,
+       "model_alone_n": 61021,
+       "base_rate": 0.491
+      }
+     },
+     "by_component": {
+      "sc_trend": {
+       "agrees": {
+        "n": 614,
+        "hit_rate": 0.357,
+        "avg_r": -0.1176
+       },
+       "neutral": {
+        "n": 27,
+        "hit_rate": 0.296,
+        "avg_r": -0.1316
+       },
+       "against": {
+        "n": 252,
+        "hit_rate": 0.377,
+        "avg_r": -0.0739
+       }
+      },
+      "sc_momentum": {
+       "agrees": {
+        "n": 438,
+        "hit_rate": 0.365,
+        "avg_r": -0.0724
+       },
+       "neutral": {
+        "n": 32,
+        "hit_rate": 0.312,
+        "avg_r": -0.4146
+       },
+       "against": {
+        "n": 423,
+        "hit_rate": 0.359,
+        "avg_r": -0.1168
+       }
+      },
+      "sc_volume": {
+       "agrees": {
+        "n": 390,
+        "hit_rate": 0.333,
+        "avg_r": -0.0714
+       },
+       "neutral": {
+        "n": 214,
+        "hit_rate": 0.355,
+        "avg_r": -0.1625
+       },
+       "against": {
+        "n": 289,
+        "hit_rate": 0.401,
+        "avg_r": -0.11
+       }
+      },
+      "sc_structure": {
+       "agrees": {
+        "n": 523,
+        "hit_rate": 0.356,
+        "avg_r": -0.0529
+       },
+       "neutral": {
+        "n": 43,
+        "hit_rate": 0.488,
+        "avg_r": -0.2555
+       },
+       "against": {
+        "n": 327,
+        "hit_rate": 0.352,
+        "avg_r": -0.1704
+       }
+      },
+      "sc_volatility": {
+       "agrees": {
+        "n": 450,
+        "hit_rate": 0.371,
+        "avg_r": -0.1561
+       },
+       "neutral": {
+        "n": 256,
+        "hit_rate": 0.332,
+        "avg_r": -0.0406
+       },
+       "against": {
+        "n": 187,
+        "hit_rate": 0.374,
+        "avg_r": -0.0736
+       }
+      }
+     },
+     "after_candle": {
+      "same_way": {
+       "n": 208,
+       "hit_rate": 0.303,
+       "avg_r": -0.09
+      },
+      "other_way": {
+       "n": 678,
+       "hit_rate": 0.376,
+       "avg_r": -0.109
+      }
+     },
+     "by_margin": {
+      "under_0.05": {
+       "n": 203,
+       "hit_rate": 0.325,
+       "avg_r": -0.116
+      },
+      "0.05-0.15": {
+       "n": 515,
+       "hit_rate": 0.371,
+       "avg_r": -0.0573
+      },
+      "0.15-0.30": {
+       "n": 161,
+       "hit_rate": 0.385,
+       "avg_r": -0.2352
+      },
+      "over_0.30": {
+       "n": 14,
+       "hit_rate": 0.214,
+       "avg_r": -0.247
+      }
+     },
+     "by_btc": {
+      "with": {
+       "n": 569,
+       "hit_rate": 0.376,
+       "avg_r": -0.1065
+      },
+      "against": {
+       "n": 299,
+       "hit_rate": 0.348,
+       "avg_r": -0.0879
+      },
+      "flat": {
+       "n": 25,
+       "hit_rate": 0.16,
+       "avg_r": -0.3001
+      }
+     }
+    },
+    "short_detail": {
+     "by_tf": {
+      "15m": {
+       "n": 429,
+       "hit_rate": 0.497,
+       "avg_r": -0.0028,
+       "model_alone_hit": 0.496,
+       "model_alone_n": 96092,
+       "base_rate": 0.541
+      },
+      "1h": {
+       "n": 89,
+       "hit_rate": 0.539,
+       "avg_r": -0.0394,
+       "model_alone_hit": 0.491,
+       "model_alone_n": 97741,
+       "base_rate": 0.536
+      },
+      "4h": {
+       "n": 566,
+       "hit_rate": 0.516,
+       "avg_r": 0.0422,
+       "model_alone_hit": 0.513,
+       "model_alone_n": 58818,
+       "base_rate": 0.509
+      }
+     },
+     "by_component": {
+      "sc_trend": {
+       "agrees": {
+        "n": 896,
+        "hit_rate": 0.504,
+        "avg_r": 0.0371
+       },
+       "neutral": {
+        "n": 28,
+        "hit_rate": 0.607,
+        "avg_r": 0.04
+       },
+       "against": {
+        "n": 160,
+        "hit_rate": 0.525,
+        "avg_r": -0.095
+       }
+      },
+      "sc_momentum": {
+       "agrees": {
+        "n": 632,
+        "hit_rate": 0.503,
+        "avg_r": 0.0159
+       },
+       "neutral": {
+        "n": 42,
+        "hit_rate": 0.476,
+        "avg_r": 0.3605
+       },
+       "against": {
+        "n": 410,
+        "hit_rate": 0.524,
+        "avg_r": -0.0146
+       }
+      },
+      "sc_volume": {
+       "agrees": {
+        "n": 576,
+        "hit_rate": 0.514,
+        "avg_r": 0.0148
+       },
+       "neutral": {
+        "n": 262,
+        "hit_rate": 0.5,
+        "avg_r": 0.0217
+       },
+       "against": {
+        "n": 246,
+        "hit_rate": 0.512,
+        "avg_r": 0.0202
+       }
+      },
+      "sc_structure": {
+       "agrees": {
+        "n": 749,
+        "hit_rate": 0.509,
+        "avg_r": 0.0537
+       },
+       "neutral": {
+        "n": 68,
+        "hit_rate": 0.515,
+        "avg_r": 0.0886
+       },
+       "against": {
+        "n": 267,
+        "hit_rate": 0.513,
+        "avg_r": -0.1013
+       }
+      },
+      "sc_volatility": {
+       "agrees": {
+        "n": 705,
+        "hit_rate": 0.525,
+        "avg_r": 0.0539
+       },
+       "neutral": {
+        "n": 244,
+        "hit_rate": 0.467,
+        "avg_r": -0.0178
+       },
+       "against": {
+        "n": 135,
+        "hit_rate": 0.511,
+        "avg_r": -0.1072
+       }
+      }
+     },
+     "after_candle": {
+      "same_way": {
+       "n": 360,
+       "hit_rate": 0.525,
+       "avg_r": -0.0008
+      },
+      "other_way": {
+       "n": 703,
+       "hit_rate": 0.498,
+       "avg_r": 0.0246
+      }
+     },
+     "by_margin": {
+      "under_0.05": {
+       "n": 478,
+       "hit_rate": 0.496,
+       "avg_r": 0.0467
+      },
+      "0.05-0.15": {
+       "n": 492,
+       "hit_rate": 0.506,
+       "avg_r": -0.0121
+      },
+      "0.15-0.30": {
+       "n": 109,
+       "hit_rate": 0.606,
+       "avg_r": 0.0605
+      },
+      "over_0.30": {
+       "n": 5,
+       "hit_rate": 0.2,
+       "avg_r": -0.7551
+      }
+     },
+     "by_btc": {
+      "with": {
+       "n": 698,
+       "hit_rate": 0.519,
+       "avg_r": -0.0201
+      },
+      "against": {
+       "n": 360,
+       "hit_rate": 0.492,
+       "avg_r": 0.0992
+      },
+      "flat": {
+       "n": 26,
+       "hit_rate": 0.538,
+       "avg_r": -0.0948
+      }
+     }
     }
    },
    "test": {
@@ -640,6 +972,338 @@
        "avg_r": 1.5128
       }
      }
+    },
+    "long_detail": {
+     "by_tf": {
+      "15m": {
+       "n": 43,
+       "hit_rate": 0.442,
+       "avg_r": -0.3136,
+       "model_alone_hit": 0.478,
+       "model_alone_n": 30501,
+       "base_rate": 0.441
+      },
+      "1h": {
+       "n": 7,
+       "hit_rate": 0.143,
+       "avg_r": -0.1343,
+       "model_alone_hit": 0.477,
+       "model_alone_n": 30232,
+       "base_rate": 0.466
+      },
+      "4h": {
+       "n": 92,
+       "hit_rate": 0.315,
+       "avg_r": -0.176,
+       "model_alone_hit": 0.486,
+       "model_alone_n": 18896,
+       "base_rate": 0.471
+      }
+     },
+     "by_component": {
+      "sc_trend": {
+       "agrees": {
+        "n": 104,
+        "hit_rate": 0.346,
+        "avg_r": -0.1139
+       },
+       "neutral": {
+        "n": 2,
+        "hit_rate": 0.0,
+        "avg_r": 0.925
+       },
+       "against": {
+        "n": 36,
+        "hit_rate": 0.361,
+        "avg_r": -0.5729
+       }
+      },
+      "sc_momentum": {
+       "agrees": {
+        "n": 79,
+        "hit_rate": 0.342,
+        "avg_r": -0.1771
+       },
+       "neutral": {
+        "n": 6,
+        "hit_rate": 0.667,
+        "avg_r": -0.6685
+       },
+       "against": {
+        "n": 57,
+        "hit_rate": 0.316,
+        "avg_r": -0.2213
+       }
+      },
+      "sc_volume": {
+       "agrees": {
+        "n": 82,
+        "hit_rate": 0.341,
+        "avg_r": -0.0862
+       },
+       "neutral": {
+        "n": 20,
+        "hit_rate": 0.4,
+        "avg_r": -0.3978
+       },
+       "against": {
+        "n": 40,
+        "hit_rate": 0.325,
+        "avg_r": -0.3898
+       }
+      },
+      "sc_structure": {
+       "agrees": {
+        "n": 90,
+        "hit_rate": 0.344,
+        "avg_r": -0.1666
+       },
+       "neutral": {
+        "n": 9,
+        "hit_rate": 0.333,
+        "avg_r": -0.2095
+       },
+       "against": {
+        "n": 43,
+        "hit_rate": 0.349,
+        "avg_r": -0.3194
+       }
+      },
+      "sc_volatility": {
+       "agrees": {
+        "n": 74,
+        "hit_rate": 0.365,
+        "avg_r": -0.1143
+       },
+       "neutral": {
+        "n": 42,
+        "hit_rate": 0.286,
+        "avg_r": -0.1257
+       },
+       "against": {
+        "n": 26,
+        "hit_rate": 0.385,
+        "avg_r": -0.6491
+       }
+      }
+     },
+     "after_candle": {
+      "same_way": {
+       "n": 46,
+       "hit_rate": 0.326,
+       "avg_r": -0.1243
+      },
+      "other_way": {
+       "n": 95,
+       "hit_rate": 0.347,
+       "avg_r": -0.2506
+      }
+     },
+     "by_margin": {
+      "under_0.05": {
+       "n": 46,
+       "hit_rate": 0.348,
+       "avg_r": -0.1554
+      },
+      "0.05-0.15": {
+       "n": 77,
+       "hit_rate": 0.351,
+       "avg_r": -0.3632
+      },
+      "0.15-0.30": {
+       "n": 18,
+       "hit_rate": 0.333,
+       "avg_r": 0.2289
+      },
+      "over_0.30": {
+       "n": 1,
+       "hit_rate": 0.0,
+       "avg_r": 0.3787
+      }
+     },
+     "by_btc": {
+      "with": {
+       "n": 81,
+       "hit_rate": 0.346,
+       "avg_r": -0.1923
+      },
+      "against": {
+       "n": 61,
+       "hit_rate": 0.344,
+       "avg_r": -0.2466
+      },
+      "flat": {
+       "n": 0,
+       "hit_rate": null,
+       "avg_r": null
+      }
+     }
+    },
+    "short_detail": {
+     "by_tf": {
+      "15m": {
+       "n": 127,
+       "hit_rate": 0.457,
+       "avg_r": 0.1625,
+       "model_alone_hit": 0.509,
+       "model_alone_n": 46012,
+       "base_rate": 0.559
+      },
+      "1h": {
+       "n": 17,
+       "hit_rate": 0.471,
+       "avg_r": 0.078,
+       "model_alone_hit": 0.509,
+       "model_alone_n": 36270,
+       "base_rate": 0.534
+      },
+      "4h": {
+       "n": 236,
+       "hit_rate": 0.534,
+       "avg_r": 0.0738,
+       "model_alone_hit": 0.512,
+       "model_alone_n": 31198,
+       "base_rate": 0.529
+      }
+     },
+     "by_component": {
+      "sc_trend": {
+       "agrees": {
+        "n": 288,
+        "hit_rate": 0.493,
+        "avg_r": 0.1353
+       },
+       "neutral": {
+        "n": 10,
+        "hit_rate": 0.6,
+        "avg_r": -0.1168
+       },
+       "against": {
+        "n": 82,
+        "hit_rate": 0.537,
+        "avg_r": 0.0194
+       }
+      },
+      "sc_momentum": {
+       "agrees": {
+        "n": 247,
+        "hit_rate": 0.474,
+        "avg_r": 0.1094
+       },
+       "neutral": {
+        "n": 14,
+        "hit_rate": 0.571,
+        "avg_r": -0.0555
+       },
+       "against": {
+        "n": 119,
+        "hit_rate": 0.563,
+        "avg_r": 0.1105
+       }
+      },
+      "sc_volume": {
+       "agrees": {
+        "n": 204,
+        "hit_rate": 0.451,
+        "avg_r": 0.1696
+       },
+       "neutral": {
+        "n": 88,
+        "hit_rate": 0.5,
+        "avg_r": 0.0964
+       },
+       "against": {
+        "n": 88,
+        "hit_rate": 0.636,
+        "avg_r": -0.042
+       }
+      },
+      "sc_structure": {
+       "agrees": {
+        "n": 272,
+        "hit_rate": 0.493,
+        "avg_r": 0.1373
+       },
+       "neutral": {
+        "n": 27,
+        "hit_rate": 0.519,
+        "avg_r": 0.2079
+       },
+       "against": {
+        "n": 81,
+        "hit_rate": 0.543,
+        "avg_r": -0.044
+       }
+      },
+      "sc_volatility": {
+       "agrees": {
+        "n": 218,
+        "hit_rate": 0.523,
+        "avg_r": 0.0944
+       },
+       "neutral": {
+        "n": 100,
+        "hit_rate": 0.44,
+        "avg_r": 0.1857
+       },
+       "against": {
+        "n": 62,
+        "hit_rate": 0.548,
+        "avg_r": 0.0038
+       }
+      }
+     },
+     "after_candle": {
+      "same_way": {
+       "n": 161,
+       "hit_rate": 0.522,
+       "avg_r": 0.0594
+      },
+      "other_way": {
+       "n": 208,
+       "hit_rate": 0.49,
+       "avg_r": 0.0882
+      }
+     },
+     "by_margin": {
+      "under_0.05": {
+       "n": 193,
+       "hit_rate": 0.492,
+       "avg_r": 0.1974
+      },
+      "0.05-0.15": {
+       "n": 165,
+       "hit_rate": 0.521,
+       "avg_r": -0.0351
+      },
+      "0.15-0.30": {
+       "n": 20,
+       "hit_rate": 0.5,
+       "avg_r": 0.3251
+      },
+      "over_0.30": {
+       "n": 2,
+       "hit_rate": 0.5,
+       "avg_r": 0.2863
+      }
+     },
+     "by_btc": {
+      "with": {
+       "n": 245,
+       "hit_rate": 0.506,
+       "avg_r": 0.0967
+      },
+      "against": {
+       "n": 122,
+       "hit_rate": 0.492,
+       "avg_r": 0.1105
+      },
+      "flat": {
+       "n": 13,
+       "hit_rate": 0.615,
+       "avg_r": 0.1696
+      }
+     }
     }
    },
    "quarters": [
@@ -800,7 +1464,7 @@
   },
   "skipped": [],
   "skipped_n": 0,
-  "seconds": 87.6,
+  "seconds": 65.8,
   "notes": [
    "v3.7 diagnosis: WHY do the long calls lose? (owner, 29 Nov 2026: \"proceed for next\"). Research only, descriptive."
   ]
