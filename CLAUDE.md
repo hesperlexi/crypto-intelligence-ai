@@ -1847,3 +1847,13 @@ DD 39.2R): stop 0.75x / 1.25x / 1.5x, single exits at 1R / 1.5R / 2R, 50/50 at 1
 TP/SL unchanged. Sessions carry no information. Longs lose on both parts (tune -0.106R, test -0.216R, intervals below 0);
 "skip longs" raw PASS (+8.8 → +39.4R) but FAIL after Holm over 39 tests → not live, watch `by_side`, next study = long
 side by regime. `research_exits.follow_x` options `stop_scale`, `same_bar`; replay returns `coverage` (series in / out).
+
+## v3.7 long-side study (29 Nov 2026, branch `longs-v37`, research only; nothing changed live)
+`python -m app.research longs-v37` (`research_longs_v37.py`, workflow `research-longs-v37.yml`, `results/longs-v37-latest.json`;
+`research_exits.EXTRA_RT` hook = breakdown with candles). Same 522 test calls (base +8.8R, DD 39.2R). Longs lose in EVERY
+condition on both parts: BTC 4h up-trend (tune -0.094R / test -0.137R), range, down-trend (-0.135 / -0.268), coin up-trend
+(-0.087 / -0.222), BTC 24 h up (-0.110 / -0.316), 15m (-0.218 / -0.314), 4h (-0.054 / -0.176). No regime rescues them.
+Eight registered rules: seven "longs only when ..." all INCONCLUSIVE (< 100 calls differ; best longs_both_up +32.8R,
+DD 26.5R); `no_longs` raw PASS (+39.4R, DD 24.8R) - at most PROVISIONAL, live only after an owner-approved forward-holdout
+confirmation (300 closed calls from 26 Nov). Live the engine already publishes almost only shorts (102 of 106 since 4 Nov).
+Next: why the models' long calls are wrong (label / feature asymmetry), not another filter. Tests `tests/test_longs_v37.py`.
