@@ -1882,3 +1882,7 @@ Next: why the models' long calls are wrong (label / feature asymmetry), not anot
   inconsistent; its lower Brier is not comparable (the label itself changed). `band_x2` worse everywhere (earlier window
   1-20 %). `h3` / `h6` worse on the test split on every timeframe (h6 on 4h: 8 %), mixed earlier. Direction skill is not a
   label problem; candidate to re-check later: band_narrow, on the forward holdout only.
+- **Long specialist study (owner, 29 Nov 2026):** `python -m app.research long-model` (`research_long_model.py`, workflow
+  `research-long-model.yml`, `results/long-model-latest.json`): one pooled gradient-boosting model on "does this long end
+  positive after costs?" (call, coin, BTC, breadth features), veto only, thresholds on calls it was not fitted on; tune =
+  out-of-fold (5 expanding folds, 5-day embargo), test = fitted on all tune longs. Registered keep50 / keep30 on both windows.
