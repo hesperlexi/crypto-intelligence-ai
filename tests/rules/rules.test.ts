@@ -407,9 +407,11 @@ async function main() {
     await seed(member);
     await assertSucceeds(setDoc(doc(as("m1", "m1@example.com"), "presence", "m1"), { last_seen: NOW(), country: "AE", tz: "Asia/Dubai", device: "Android app" }, { merge: true }));
   });
-  await test("jobs create: backtest", async () => {
+  await test("jobs create: backtest / replay are admin jobs now (v3.7) - a member is denied, the admin is not", async () => {
     await seed(member);
-    await assertSucceeds(addDoc(collection(as("m1", "m1@example.com"), "jobs"), { type: "backtest", params: { symbol: "BTC/USDT", timeframe: "4h" }, status: "queued", created_at: NOW(), by: "m1@example.com" }));
+    await assertFails(addDoc(collection(as("m1", "m1@example.com"), "jobs"), { type: "backtest", params: { symbol: "BTC/USDT", timeframe: "4h" }, status: "queued", created_at: NOW(), by: "m1@example.com" }));
+    await assertFails(addDoc(collection(as("m1", "m1@example.com"), "jobs"), { type: "replay", params: { symbol: "BTC/USDT" }, status: "queued", created_at: NOW(), by: "m1@example.com" }));
+    await assertSucceeds(addDoc(collection(admin(), "jobs"), { type: "backtest", params: { symbol: "BTC/USDT", timeframe: "4h" }, status: "queued", created_at: NOW(), by: ADMIN.email }));
   });
   await test("jobs create: test_push to own uid", async () => {
     await seed(member);
@@ -417,11 +419,11 @@ async function main() {
   });
   await test("jobs create with a spoofed by (someone else's address) is denied", async () => {
     await seed(member);
-    await assertFails(addDoc(collection(as("m1", "m1@example.com"), "jobs"), { type: "backtest", params: { symbol: "BTC/USDT", timeframe: "4h" }, status: "queued", created_at: NOW(), by: "admin@example.com" }));
+    await assertFails(addDoc(collection(as("m1", "m1@example.com"), "jobs"), { type: "test_push", params: { uid: "m1" }, status: "queued", created_at: NOW(), by: "admin@example.com" }));
   });
   await test("jobs create without by is denied", async () => {
     await seed(member);
-    await assertFails(addDoc(collection(as("m1", "m1@example.com"), "jobs"), { type: "backtest", params: { symbol: "BTC/USDT", timeframe: "4h" }, status: "queued", created_at: NOW() }));
+    await assertFails(addDoc(collection(as("m1", "m1@example.com"), "jobs"), { type: "test_push", params: { uid: "m1" }, status: "queued", created_at: NOW() }));
   });
   await test("jobs create: admin-only job type by a member is denied", async () => {
     await seed(member);
@@ -444,7 +446,7 @@ async function main() {
     await seed(member);
     const { getDoc } = await import("firebase/firestore");
     const db = as("m1", "m1@example.com");
-    const ref = await addDoc(collection(db, "jobs"), { type: "replay", params: { symbol: "BTC/USDT" }, status: "queued", created_at: NOW(), by: "m1@example.com" });
+    const ref = await addDoc(collection(db, "jobs"), { type: "test_push", params: { uid: "m1" }, status: "queued", created_at: NOW(), by: "m1@example.com" });
     await assertSucceeds(getDoc(ref));
   });
   await test("jobs create: test_push to another uid is denied", async () => {
@@ -592,6 +594,16 @@ async function main() {
     await assertSucceeds(readView(admin(), "health_admin"));
     await assertFails(readView(as("m1", "m1@example.com"), "health_admin"));
     await assertFails(readView(env.unauthenticatedContext().firestore() as unknown as Firestore, "health_admin"));
+  });
+  await test("alerts / backtests views: only the admin reads them (v3.7); a member still reads their own alerts view", async () => {
+    await seed({ ...member, "views/alerts": { json: "{}", updated_at: NOW() }, "views/backtests": { json: "[]", updated_at: NOW() },
+      "views/alerts_u_m1": { json: "{}", updated_at: NOW() } });
+    for (const id of ["alerts", "backtests"]) {
+      await assertSucceeds(readView(admin(), id));
+      await assertFails(readView(as("m1", "m1@example.com"), id));
+      await assertFails(readView(env.unauthenticatedContext().firestore() as unknown as Firestore, id));
+    }
+    await assertSucceeds(readView(as("m1", "m1@example.com"), "alerts_u_m1"));
   });
   await test("admin/migrations: members cannot read or write it", async () => {
     await seed({ ...member, "admin/migrations": { flags: { fresh_start_v23: true } } });

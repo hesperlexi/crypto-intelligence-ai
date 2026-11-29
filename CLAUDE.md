@@ -1849,3 +1849,13 @@ DD 39.2R): stop 0.75x / 1.25x / 1.5x, single exits at 1R / 1.5R / 2R, 50/50 at 1
 TP/SL unchanged. Sessions carry no information. Longs lose on both parts (tune -0.106R, test -0.216R, intervals below 0);
 "skip longs" raw PASS (+8.8 → +39.4R) but FAIL after Holm over 39 tests → not live, watch `by_side`, next study = long
 side by regime. `research_exits.follow_x` options `stop_scale`, `same_bar`; replay returns `coverage` (series in / out).
+
+## v3.7 security pass (29 Nov 2026, branch `security-v37`)
+Rules re-read end to end. Fixed: `views/alerts` (the owner's alert rules + events) and `views/backtests` were readable by every
+member though no member page uses them → admin only; members may queue only `test_push` jobs (`backtest` / `replay` are admin
+pages since v2.76; the rules still let members queue them). Rules tests updated. Checked and fine: users (status / end date /
+history / rewards never member-writable), referrals, usernames, payment proofs, paper accounts (`validPaper`), alerts, presence,
+push tokens, config, admin / owner docs; auto-trade settings are clamped by the engine (`autopaper.settings_of`); Worker CORS
+is an allow-list. Left as notes (no change): `user_state/{uid}` and `auto_paper/{uid}` have no shape / size check (own doc only);
+a member can still spend shared free-plan writes by creating many `jobs` / `paper_trades` docs (the engine limits jobs per
+person per day but each refused job still costs it one write) - a per-member pacing doc like `post_meta` would close it.

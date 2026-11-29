@@ -213,7 +213,11 @@ service cloud.firestore {
         || (id == 'market_turn' && isAdmin())
         || (id == 'perf_lab' && isAdmin())
         || (id == 'model_registry' && isAdmin())
-        || (id != 'scalping' && id != 'hesper' && id != 'health_errors' && id != 'health_admin' && id != 'guardian' && id != 'market_turn' && id != 'perf_lab' && id != 'model_registry' && allowed()
+        // v3.7 security pass: 'alerts' (the owner's own alert rules and events) and 'backtests' (the admin's backtest runs)
+        // were readable by every member although no member page uses them
+        || (id == 'alerts' && isAdmin())
+        || (id == 'backtests' && isAdmin())
+        || (id != 'scalping' && id != 'hesper' && id != 'health_errors' && id != 'health_admin' && id != 'guardian' && id != 'market_turn' && id != 'perf_lab' && id != 'model_registry' && id != 'alerts' && id != 'backtests' && allowed()
             && (!id.matches('alerts_u_.*') || isAdmin() || id == 'alerts_u_' + me()));
       allow write: if false;
     }
@@ -284,14 +288,15 @@ service cloud.firestore {
     match /jobs/{id} {
       // a job (and its result) is read by the person who queued it, or by the admin
       allow read: if isAdmin() || (allowed() && resource.data.by == request.auth.token.email);
-      // signed by the person's own address (by), created_at a number, small params; a member's test notification may
+      // signed by the person's own address (by), created_at a number, small params; a member may queue only a test
+      // notification, and it may
       // only target themselves (the engine also sends it only to the job owner, and limits jobs per person per day)
       allow create: if signedIn()
         && request.resource.data.by == request.auth.token.email
         && request.resource.data.status == 'queued'
         && request.resource.data.created_at is number
         && (!('params' in request.resource.data) || (request.resource.data.params is map && request.resource.data.params.size() <= 24))
-        && (isAdmin() || (isMember() && request.resource.data.type in ['backtest', 'replay', 'test_push']
+        && (isAdmin() || (isMember() && request.resource.data.type in ['test_push']     // v3.7: Backtest / Replay are admin pages since v2.76
             && (request.resource.data.type != 'test_push'
                 || ('params' in request.resource.data && 'uid' in request.resource.data.params
                     && request.resource.data.params.uid == me()))));
