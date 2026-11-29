@@ -38,7 +38,7 @@ VARIANTS: dict[str, dict[str, Any]] = {
     "h_x4": {"hmult": 4},
     "no_limit": {"hmult": 20},          # 15m 5000 / 1h 4000 / 4h 2000 candles: in practice only stop or target closes
 }
-OPT_KEYS = ("arm", "lock", "back", "split", "tp1_lock", "trail_r", "fail_n", "fail_r", "trend_n")
+OPT_KEYS = ("arm", "lock", "back", "split", "tp1_lock", "trail_r", "fail_n", "fail_r", "trend_n", "stop_scale", "same_bar")
 import os as _os
 if _os.environ.get("RESEARCH_EXITS_VARIANTS"):
     _keep = {"base", *_os.environ["RESEARCH_EXITS_VARIANTS"].split(",")}
@@ -48,14 +48,25 @@ if _os.environ.get("RESEARCH_EXITS_VARIANTS"):
 def follow_x(side: int, entry: float, stop: float, tps, high, low, close, first_is_fill: bool = False,
              complete: bool = True, open_=None, arm: float | None = None, lock: float = 0.0,
              back: float | None = None, split: tuple | None = None, tp1_lock: float = 0.0, trail_r: float | None = None,
-             fail_n: int | None = None, fail_r: float = 0.3, trend_n: int | None = None) -> Outcome | None:
+             fail_n: int | None = None, fail_r: float = 0.3, trend_n: int | None = None,
+             stop_scale: float | None = None, same_bar: str | None = None) -> Outcome | None:
     """Candle-by-candle version of series_sim.follow (stop first inside a candle, gap fills at the open) plus the
-    early-protection rules. With no options it equals series_sim.follow (checked in `_selfcheck`)."""
+    early-protection rules. With no options it equals series_sim.follow (checked in `_selfcheck`).
+    v3.6: `stop_scale` moves the stop to scale x its distance from the entry and rebuilds the targets at the same R
+    multiples (risk-based sizing: results stay comparable in R; costs weigh less on a wider stop, more on a tighter).
+    `same_bar` settles the unknown order inside the candle that reaches a target: "close" = the rest exits at the new
+    stop when that candle CLOSES beyond it (certain: the close comes after the target); "touch" = also when the candle
+    merely traded beyond it (the conservative reading: assume the target came first)."""
     n = len(high)
     if n == 0 or side == 0 or entry <= 0:
         return None
     s = 1 if side > 0 else -1
     tp = [float(t) for t in tps]
+    if stop_scale:
+        r0 = abs(entry - stop)
+        tp = [entry + s * (s * (t - entry) / r0) * r0 * stop_scale for t in tp] if r0 > 0 else tp
+        stop = entry - s * r0 * stop_scale
+    w_split = split or S.TP_SPLIT
     risk = abs(entry - stop)
     risk_pct = risk / entry * 100
     legs: list[float | None] = [None, None, None]
@@ -87,11 +98,14 @@ def follow_x(side: int, entry: float, stop: float, tps, high, low, close, first_
         if s * (adv - lvl) <= 0:
             return done(status(), reason_stop, i, gap(i, lvl))
         if i >= t0:
+            hit0 = hit
             while hit < 3 and s * (fav - tp[hit]) >= 0:
                 legs[hit] = tp[hit]
                 hit += 1
                 if hit == 3:
                     return done("TP3", "tp3", i, tp[2])
+                if sum(w_split[hit:]) <= 1e-12:               # v3.6: nothing left open (single-target exits)
+                    return done(status(), "target", i, tp[hit - 1])
                 if hit == 1:
                     new, reason_stop = entry + s * tp1_lock * risk, "break_even"
                 else:
@@ -100,6 +114,8 @@ def follow_x(side: int, entry: float, stop: float, tps, high, low, close, first_
                     lvl = new
                 # series_sim: after a fill on this candle, the new level applies from the next candle only
                 # except TP1->TP2 in the same candle (handled by the while)
+            if same_bar and hit > hit0 and s * ((cl if same_bar == "close" else adv) - lvl) <= 0:
+                return done(status(), reason_stop, i, lvl)    # v3.6: the moved stop was reached inside the target's candle
         peak = max(peak, s * (fav - entry) / risk)
         # V3.4 Stage 3E options (all off by default: then identical to series_sim.follow, see _selfcheck)
         best = max(best, fav) if s > 0 else min(best, fav)
