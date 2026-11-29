@@ -1886,3 +1886,8 @@ Next: why the models' long calls are wrong (label / feature asymmetry), not anot
   `research-long-model.yml`, `results/long-model-latest.json`): one pooled gradient-boosting model on "does this long end
   positive after costs?" (call, coin, BTC, breadth features), veto only, thresholds on calls it was not fitted on; tune =
   out-of-fold (5 expanding folds, 5-day embargo), test = fitted on all tune longs. Registered keep50 / keep30 on both windows.
+- **Long specialist result (29 Nov 2026, `results/long-model-latest.json`, run 46271208903):** does not pass → not live.
+  Earlier window (out-of-fold, 715 longs judged): AUC 0.497 = no skill; keep50 kept −0.086R vs vetoed −0.095R, keep30 kept
+  −0.165R vs vetoed −0.062R (the "best" longs were worse) → both FAIL. Test window (142 longs): AUC 0.583; keep50 kept
+  −0.08R vs vetoed −0.42R, all calls +8.8R → +32.5R, DD 39 → 28R; keep30 +38.0R - INCONCLUSIVE (56 / 89 calls differ) and
+  the kept longs still lose. Same picture as `no_longs`: helps only on the recent falling market. Re-check on the forward holdout.
