@@ -201,9 +201,13 @@ def replay(db_url: str, budget_s: float, raw: bool = False) -> dict[str, Any]:
     frames: dict = {}
     res: dict[str, dict[str, list]] = {k: {"tune": [], "test": []} for k in VARIANTS}
     skipped, check = [], {"same": 0, "diff": 0}
+    cov: dict[str, dict[str, int]] = {}            # v3.6: why a series is (not) in the study, counts per timeframe
     orig_follow, orig_ladder, orig_h = S.follow, S.ladder, SP.HORIZON_BARS
     try:
         for s, tf in [(s, tf) for tf in TFS if tf in MODEL_TIMEFRAMES for s in syms]:
+            c_ = cov.setdefault(tf, {"series": 0, "error": 0, "no_bundle_or_short_oos": 0, "split_too_small": 0, "used": 0,
+                                     "oos_rows": 0, "test_rows": 0})
+            c_["series"] += 1
             if time.time() > t0 + budget_s:
                 skipped.append(f"{s} {tf}: time budget")
                 continue
@@ -211,13 +215,19 @@ def replay(db_url: str, budget_s: float, raw: bool = False) -> dict[str, Any]:
                 b = RE.build(rt, s, tf, frames)
             except Exception as exc:
                 skipped.append(f"{s} {tf}: {type(exc).__name__}")
+                c_["error"] += 1
                 continue
             if b is None:
+                c_["no_bundle_or_short_oos"] += 1
                 continue
             ctx, paths = b
             tune, test, _ = RE._split(ctx)
             if tune.sum() < 150 or test.sum() < 30:
+                c_["split_too_small"] += 1
                 continue
+            c_["used"] += 1
+            c_["oos_rows"] += int(ctx.n)
+            c_["test_rows"] += int(test.sum())
             if check["same"] < 600 and getattr(paths, "last_open", None) is not None:
                 w = paths.window(int(ctx.decision_ts[0]), int(ctx.decision_ts[-1]))
                 if w is not None:
@@ -292,7 +302,7 @@ def replay(db_url: str, budget_s: float, raw: bool = False) -> dict[str, Any]:
                 row[tf] = std_verdict(b1, n1, affected=sum(1 for t in n1 if abs(rb.get((t["sym"], tf, int(t["ts"])), 1e9) - t["r"]) > 1e-9))
         standard[name] = row
     extra = EXTRA(res) if EXTRA else None          # v3.6: optional breakdown of the base calls (sessions, sides)
-    return {"variants": out, "verdict": verdict, "standard_verdict": standard, **({"extra": extra} if extra else {}), "selfcheck": check, "skipped": skipped[:20],
+    return {"variants": out, "verdict": verdict, "standard_verdict": standard, **({"extra": extra} if extra else {}), "coverage": cov, "selfcheck": check, "skipped": skipped[:20],
             "skipped_n": len(skipped), "seconds": round(time.time() - t0, 1),
             "notes": [__doc__.split("\n\n")[1].replace("\n", " ")]}
 
