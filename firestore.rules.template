@@ -326,6 +326,22 @@ service cloud.firestore {
                 && n.get('deposit_count', 0) == o.get('deposit_count', 0) + 1
                 && math.abs((paperFunds(n) - paperFunds(o)) - (paperDep(n) - paperDep(o))) < 0.01));
     }
+    // v3.7 write pacing (frontend/src/lib/writeShapes.ts pace): every member write of a practice account carries the UTC
+    // day (`w_day`, within a day of the server's) and that day's write count (`w_n`): 1 on a new day, otherwise exactly one
+    // more than stored, never above 1500. One account can therefore not use up the shared free-plan write allowance, and a
+    // trade record (below) is accepted only in the same write as such a counted account update.
+    function today() { return int(request.time.toMillis() / 86400000); }
+    function pacedWrite(n) {
+      return n.get('w_day', 0) is int && n.get('w_n', 0) is int && n.w_n >= 1 && n.w_n <= 1500
+        && n.w_day >= today() - 1 && n.w_day <= today() + 1
+        && ((resource == null || n.w_day > resource.data.get('w_day', 0)) ? n.w_n == 1
+            : (n.w_day == resource.data.get('w_day', 0) && n.w_n == resource.data.get('w_n', 0) + 1));
+    }
+    function accountCounted(suffix) {
+      let p = /databases/$(database)/documents/paper/$(request.auth.uid + suffix);
+      return exists(p) && (getAfter(p).data.get('w_n', 0) != get(p).data.get('w_n', 0)
+        || getAfter(p).data.get('w_day', 0) != get(p).data.get('w_day', 0));
+    }
     function validPaper() {
       return (resource == null && paperNewAccount(request.resource.data))
         || (resource != null && request.resource.data.get('id', '') != resource.data.get('id', '')
@@ -335,16 +351,16 @@ service cloud.firestore {
     }
     match /paper/{id} {
       allow read, delete: if isAdmin() || (isMember() && id.matches(me() + '_.*'));
-      allow create, update: if isAdmin() || (isMember() && id.matches(me() + '_.*') && validPaper());
+      allow create, update: if isAdmin() || (isMember() && id.matches(me() + '_.*') && validPaper() && pacedWrite(request.resource.data));
     }
     match /paper_trades/{id} {
       allow read: if isAdmin() || (isMember() && resource.data.uid == me());
-      allow create: if isAdmin() || (isMember() && request.resource.data.uid == me());
+      allow create: if isAdmin() || (isMember() && request.resource.data.uid == me() && accountCounted('_spot'));
       allow update, delete: if false;
     }
     match /paper_futures_trades/{id} {
       allow read: if isAdmin() || (isMember() && resource.data.uid == me());
-      allow create: if isAdmin() || (isMember() && request.resource.data.uid == me());
+      allow create: if isAdmin() || (isMember() && request.resource.data.uid == me() && accountCounted('_futures'));
       allow update, delete: if false;
     }
     match /push_tokens/{id} {
