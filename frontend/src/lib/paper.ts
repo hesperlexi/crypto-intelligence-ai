@@ -1,14 +1,30 @@
 // PAPER TRADING (manual virtual orders) stored in Firestore. Virtual money only; no order ever reaches an exchange.
-import { addDoc, collection, doc, getDoc, getDocs, onSnapshot, query, runTransaction, setDoc, where } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, onSnapshot, query, runTransaction, setDoc, where } from "firebase/firestore";
 import { klines, tickers } from "./binance";
 import { visibleInterval } from "./visibleInterval";
 import { db } from "./firebase";
 import { latestPrices } from "./live";
 import { isAdmin, myUid } from "./session";
 import { byNewest } from "./format";
-import { depositedOf, newPaperFields, PAPER_START, paperTopUp } from "./writeShapes";
+import { depositedOf, newPaperFields, PAPER_START, paperTopUp, pace, PAPER_WRITES_PER_DAY, PAPER_WRITES_RESERVE } from "./writeShapes";
 
 const ACC_REF = () => doc(db, "paper", `${myUid()}_spot`);   // one account per user
+/** Every write of the account carries the day's write counter (writeShapes.pace, v3.7). */
+function put(tx: any, acc: any, patch: Record<string, any>, housekeeping = false) {
+  const p = pace(acc);
+  if (housekeeping && p.w_n > PAPER_WRITES_PER_DAY - PAPER_WRITES_RESERVE) return;      // skipped: nothing is lost, it is retried later
+  if (p.w_n > PAPER_WRITES_PER_DAY) throw new Error("This practice account has reached today's activity limit. It opens again at 04:00 Dubai time (midnight UTC).");
+  tx.update(ACC_REF(), { ...patch, ...p });
+}
+/** A trade record is saved together with a counted account write (the rules will require it). */
+async function saveTrade(coll: string, trade: Record<string, any>) {
+  const ref = doc(collection(db, coll));
+  await runTransaction(db, async (tx) => {
+    const acc: any = (await tx.get(ACC_REF())).data();
+    put(tx, acc, {});
+    tx.set(ref, trade);
+  });
+}
 let migrated = false;
 /** Accounts made before member accounts existed (paper/current) move to the owner's own document once. */
 async function adoptLegacy() {
@@ -38,7 +54,9 @@ export async function reset(startingBalance = PAPER_START) {
   try { bench = await price("BTC/USDT"); } catch { bench = null; }
   const acc = { id: Math.random().toString(36).slice(2, 12), ...newPaperFields(startingBalance), cash: startingBalance, created_at: Date.now(),
     benchmark_symbol: "BTC/USDT", benchmark_price: bench, positions: {}, totals: { realized: 0, fees: 0, slippage: 0, count: 0 } };
-  await setDoc(ACC_REF(), acc);
+  let before: any;
+  try { before = (await getDoc(ACC_REF())).data(); } catch { before = undefined; }
+  await setDoc(ACC_REF(), { ...acc, ...pace(before) });     // a reset never restarts the day's write count
   return acc;
 }
 
@@ -48,7 +66,7 @@ export async function addFunds(amount: number) {
   if (!(await getDoc(ACC_REF())).exists()) await reset();
   await runTransaction(db, async (tx) => {
     const acc: any = (await tx.get(ACC_REF())).data();
-    tx.update(ACC_REF(), paperTopUp(acc, amount, "spot", Date.now()));
+    put(tx, acc, paperTopUp(acc, amount, "spot", Date.now()));
   });
 }
 
@@ -90,10 +108,10 @@ export async function order(symbol: string, side: string, qty: number | null | u
       acc.cash += q * fill - fee;
     }
     const totals = acc.totals ?? { realized: 0, fees: 0, slippage: 0, count: 0 };
-    tx.update(ACC_REF(), { cash: acc.cash, positions, totals: { realized: totals.realized + realized, fees: totals.fees + fee, slippage: totals.slippage + slip, count: totals.count + 1 } });
+    put(tx, acc, { cash: acc.cash, positions, totals: { realized: totals.realized + realized, fees: totals.fees + fee, slippage: totals.slippage + slip, count: totals.count + 1 } });
     return { account_id: acc.id, created_at: Date.now(), mode: "PAPER", symbol, side, qty: q, price: fill, mark_price: mark, fee, slippage_cost: slip, realized_pnl: realized };
   });
-  await addDoc(collection(db, "paper_trades"), { ...trade, uid: myUid() });
+  await saveTrade("paper_trades", { ...trade, uid: myUid() });
   return { id: "", ...trade };
 }
 
@@ -123,7 +141,7 @@ export async function placeLimit(symbol: string, side: "BUY" | "SELL", limit: nu
     const now = Date.now();
     const id = Math.random().toString(36).slice(2, 10);
     orders[id] = { id, symbol, side, price: limit, qty, reserve, created_at: now, checked_at: now };
-    tx.update(ACC_REF(), { cash: acc.cash - reserve, orders });
+    put(tx, acc, { cash: acc.cash - reserve, orders });
   });
 }
 
@@ -133,7 +151,7 @@ export async function cancelOrder(id: string) {
     const od = acc?.orders?.[id];
     if (!od) return;
     const orders = { ...acc.orders }; delete orders[id];
-    tx.update(ACC_REF(), { cash: acc.cash + (od.reserve ?? 0), orders });
+    put(tx, acc, { cash: acc.cash + (od.reserve ?? 0), orders });
   });
 }
 
@@ -155,16 +173,16 @@ async function fillOrder(id: string, at: number, when: number, costs: Costs = DE
       cash -= od.qty * at + fee;
     } else {
       const q = Math.min(od.qty, held);
-      if (!(q > 0)) { tx.update(ACC_REF(), { orders }); return null; }
+      if (!(q > 0)) { put(tx, acc, { orders }); return null; }
       realized = q * (at - pos.avg_price) - fee;
       if (held - q <= 1e-12) delete positions[key]; else positions[key] = { ...pos, qty: held - q };
       cash += q * at - fee;
     }
     const t = acc.totals ?? { realized: 0, fees: 0, slippage: 0, count: 0 };
-    tx.update(ACC_REF(), { cash, positions, orders, totals: { ...t, realized: t.realized + realized, fees: t.fees + fee, count: t.count + 1 } });
+    put(tx, acc, { cash, positions, orders, totals: { ...t, realized: t.realized + realized, fees: t.fees + fee, count: t.count + 1 } });
     return { account_id: acc.id, created_at: when, mode: "PAPER", order_type: "LIMIT", symbol: od.symbol, side: od.side, qty: od.qty, price: at, mark_price: at, fee, slippage_cost: 0, realized_pnl: realized };
   });
-  if (trade) await addDoc(collection(db, "paper_trades"), { ...trade, uid: myUid() });
+  if (trade) await saveTrade("paper_trades", { ...trade, uid: myUid() });
 }
 
 let settlingSpot = false;
@@ -193,7 +211,7 @@ export async function settle() {
         await runTransaction(db, async (tx) => {
           const a: any = (await tx.get(ACC_REF())).data();
           const o2 = a?.orders?.[od.id];
-          if (o2) tx.update(ACC_REF(), { orders: { ...a.orders, [od.id]: { ...o2, checked_at: now - (now % STEP) } } });
+          if (o2) put(tx, a, { orders: { ...a.orders, [od.id]: { ...o2, checked_at: now - (now % STEP) } } }, true);
         });
       }
     }

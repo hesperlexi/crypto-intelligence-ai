@@ -86,6 +86,18 @@ export const depositedOf = (acc: any): number => (typeof acc?.deposited === "num
 export const fundsOf = (acc: any, market: PaperMarket): number => Number(market === "futures" ? acc?.wallet ?? 0 : acc?.cash ?? 0);
 /** Largest top-up still allowed on this account. */
 export const maxTopUp = (acc: any) => Math.max(0, PAPER_MAX_DEPOSITED - depositedOf(acc));
+/** v3.7 write pacing: every write of a member's practice account carries the UTC day and how many writes that account
+ *  has had that day (`w_day`, `w_n`). The rules will cap `w_n` per day (PAPER_WRITES_PER_DAY) so one account cannot use
+ *  up the shared free-plan write allowance; a trade record is only accepted together with such a counted write.
+ *  `acc` = the account as just read (undefined for a first account). A device clock behind the stored day keeps the
+ *  stored day, so the count never restarts early. */
+export const PAPER_WRITES_PER_DAY = 1500;
+/** Housekeeping writes ("still checked at") stop this far below the limit, so real orders keep working. */
+export const PAPER_WRITES_RESERVE = 300;
+export function pace(acc: any, now: number = Date.now()): { w_day: number; w_n: number } {
+  const day = Math.floor(now / 86_400_000), old = Number(acc?.w_day) || 0;
+  return day > old ? { w_day: day, w_n: 1 } : { w_day: old, w_n: (Number(acc?.w_n) || 0) + 1 };
+}
 /** Fields of a brand-new (or reset) practice account. */
 export const newPaperFields = (balance: number = PAPER_START) => ({ starting_balance: balance, deposited: balance, deposit_count: 0, deposits: [] as any[] });
 /** The update for "Add funds": the balance, deposited, deposit_count and the deposit history (last 50 kept). */

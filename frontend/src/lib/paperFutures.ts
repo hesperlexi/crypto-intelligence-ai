@@ -5,7 +5,7 @@
 // 15-minute candle since the last check (so they also trigger while the app was closed) and against the live
 // price while it is open. When one candle touches both the stop and the target, the stop counts first.
 // Funding is charged every 8 hours (00:00, 08:00, 16:00 UTC) at Binance's current rate for the coin.
-import { addDoc, collection, doc, getDoc, onSnapshot, query, runTransaction, setDoc, where } from "firebase/firestore";
+import { collection, doc, getDoc, onSnapshot, query, runTransaction, setDoc, where } from "firebase/firestore";
 import { derivatives, fklines as klines, futuresPrices, tickers } from "./binance";
 import { futuresLast } from "./stream";
 import { db } from "./firebase";
@@ -13,9 +13,25 @@ import { latestPrices } from "./live";
 import { visibleInterval } from "./visibleInterval";
 import { isAdmin, myUid } from "./session";
 import { byNewest } from "./format";
-import { depositedOf, newPaperFields, PAPER_START, paperTopUp } from "./writeShapes";
+import { depositedOf, newPaperFields, PAPER_START, paperTopUp, pace, PAPER_WRITES_PER_DAY, PAPER_WRITES_RESERVE } from "./writeShapes";
 
 const ACC_REF = () => doc(db, "paper", `${myUid()}_futures`);   // one account per user
+/** Every write of the account carries the day's write counter (writeShapes.pace, v3.7). */
+function put(tx: any, acc: any, patch: Record<string, any>, housekeeping = false) {
+  const p = pace(acc);
+  if (housekeeping && p.w_n > PAPER_WRITES_PER_DAY - PAPER_WRITES_RESERVE) return;      // skipped: nothing is lost, it is retried later
+  if (p.w_n > PAPER_WRITES_PER_DAY) throw new Error("This practice account has reached today's activity limit. It opens again at 04:00 Dubai time (midnight UTC).");
+  tx.update(ACC_REF(), { ...patch, ...p });
+}
+/** A trade record is saved together with a counted account write (the rules will require it). */
+async function saveTrade(coll: string, trade: Record<string, any>) {
+  const ref = doc(collection(db, coll));
+  await runTransaction(db, async (tx) => {
+    const acc: any = (await tx.get(ACC_REF())).data();
+    put(tx, acc, {});
+    tx.set(ref, trade);
+  });
+}
 let migrated = false;
 /** Accounts made before member accounts existed (paper/futures) move to the owner's own document once. */
 async function adoptLegacy() {
@@ -86,7 +102,9 @@ export async function reset(startingBalance = PAPER_START) {
   if (!(startingBalance > 0)) throw new Error("starting balance must be positive");
   const acc = { id: Math.random().toString(36).slice(2, 12), ...newPaperFields(startingBalance), wallet: startingBalance, created_at: Date.now(),
     positions: {}, position_mode: "oneway", totals: { realized: 0, fees: 0, funding: 0, count: 0, wins: 0, liquidations: 0 } };
-  await setDoc(ACC_REF(), acc);
+  let before: any;
+  try { before = (await getDoc(ACC_REF())).data(); } catch { before = undefined; }
+  await setDoc(ACC_REF(), { ...acc, ...pace(before) });     // a reset never restarts the day's write count
   return acc;
 }
 
@@ -96,12 +114,12 @@ export async function addFunds(amount: number) {
   if (!(await getDoc(ACC_REF())).exists()) await reset();
   await runTransaction(db, async (tx) => {
     const acc: any = (await tx.get(ACC_REF())).data();
-    tx.update(ACC_REF(), paperTopUp(acc, amount, "futures", Date.now()));
+    put(tx, acc, paperTopUp(acc, amount, "futures", Date.now()));
   });
 }
 
 async function log(trade: any) {
-  await addDoc(collection(db, TRADES), { ...trade, uid: myUid(), created_at: trade.created_at ?? Date.now(), mode: "PAPER FUTURES" });
+  await saveTrade(TRADES, { ...trade, uid: myUid(), created_at: trade.created_at ?? Date.now(), mode: "PAPER FUTURES" });
 }
 
 /** Testing period (v2.4): at most this many open practice trades (positions + waiting limit orders) at a time. */
@@ -127,7 +145,7 @@ export async function setMode(mode: PositionMode) {
       const both = Object.entries(sides).filter(([, v]) => v.size > 1).map(([k]) => k);
       if (both.length) throw new Error(`close one side of ${both.join(", ")} first: one-way mode allows only one direction per coin`);
     }
-    tx.update(ACC_REF(), { position_mode: mode });
+    put(tx, acc, { position_mode: mode });
   });
 }
 
@@ -157,7 +175,7 @@ export async function open(o: OpenOrder) {
     }
     const { pos } = mergeFill(positions, o.symbol, o.side, qty, fill, lev, o.margin, fee, stop, take, now, hedge);
     const t = acc.totals;
-    tx.update(ACC_REF(), { wallet: acc.wallet - o.margin - fee, positions, totals: { ...t, fees: t.fees + fee } });
+    put(tx, acc, { wallet: acc.wallet - o.margin - fee, positions, totals: { ...t, fees: t.fees + fee } });
     return { account_id: acc.id, pos, hedge };
   });
   await log({ account_id: res.account_id, type: "OPEN", symbol: o.symbol, side: o.side, qty, price: fill, mark_price: mark,
@@ -215,7 +233,7 @@ export async function placeLimit(o: LimitOrder) {
     }
     const now = Date.now();
     const id = Math.random().toString(36).slice(2, 10);
-    tx.update(ACC_REF(), { wallet: acc.wallet - reserve, orders: { ...(acc.orders ?? {}), [id]: { id, symbol: o.symbol, side: o.side, price: o.price, margin: o.margin,
+    put(tx, acc, { wallet: acc.wallet - reserve, orders: { ...(acc.orders ?? {}), [id]: { id, symbol: o.symbol, side: o.side, price: o.price, margin: o.margin,
       leverage: lev, stop, take, reserve, created_at: now, checked_at: now } } });
   });
 }
@@ -226,7 +244,7 @@ export async function cancelOrder(id: string) {
     const od = acc?.orders?.[id];
     if (!od) return;
     const orders = { ...acc.orders }; delete orders[id];
-    tx.update(ACC_REF(), { wallet: acc.wallet + od.reserve, orders });
+    put(tx, acc, { wallet: acc.wallet + od.reserve, orders });
   });
 }
 
@@ -239,7 +257,7 @@ async function fillOrder(id: string, at: number, when: number) {
     const positions = { ...(acc.positions ?? {}) };
     const hedge = acc.position_mode === "hedge";
     if (!hedge && Object.values<any>(positions).some((p) => p.symbol === od.symbol && p.side !== od.side)) {
-      tx.update(ACC_REF(), { wallet: acc.wallet + od.reserve, orders });     // would flip a one-way position: cancel
+      put(tx, acc, { wallet: acc.wallet + od.reserve, orders });     // would flip a one-way position: cancel
       return null;
     }
     const qty = (od.margin * od.leverage) / at;
@@ -247,7 +265,7 @@ async function fillOrder(id: string, at: number, when: number) {
     const { pos, key } = mergeFill(positions, od.symbol, od.side, qty, at, od.leverage, od.margin, fee, od.stop, od.take, when, hedge);
     if (od.auto) positions[key] = { ...positions[key], auto: true, ...(od.signal ? { signal: od.signal } : {}) };
     const t = acc.totals;
-    tx.update(ACC_REF(), { wallet: acc.wallet + od.reserve - od.margin - fee, positions, orders, totals: { ...t, fees: t.fees + fee } });
+    put(tx, acc, { wallet: acc.wallet + od.reserve - od.margin - fee, positions, orders, totals: { ...t, fees: t.fees + fee } });
     return { account_id: acc.id, od, qty, fee, pos, hedge };
   });
   if (res) await log({ account_id: res.account_id, type: "OPEN", order_type: "LIMIT", symbol: res.od.symbol, side: res.od.side, qty: res.qty, price: at,
@@ -279,7 +297,7 @@ async function settleOrders(acc: any, now: number) {
       await runTransaction(db, async (tx) => {
         const a: any = (await tx.get(ACC_REF())).data();
         const o2 = a?.orders?.[od.id];
-        if (o2) tx.update(ACC_REF(), { orders: { ...a.orders, [od.id]: { ...o2, checked_at: now - (now % STEP) } } });
+        if (o2) put(tx, a, { orders: { ...a.orders, [od.id]: { ...o2, checked_at: now - (now % STEP) } } }, true);
       });
     }
   }
@@ -315,7 +333,7 @@ export async function close(key: string, fraction = 1, reason = "manual", at?: n
     else positions[key] = { ...pos, qty: pos.qty - q, margin: pos.margin - marginPart, fees: (pos.fees ?? 0) - openFee };
     const t = acc.totals;
     const closingPnl = pnl;
-    tx.update(ACC_REF(), { wallet: acc.wallet + back, positions, totals: { ...t, realized: t.realized + closingPnl, fees: t.fees + fee,
+    put(tx, acc, { wallet: acc.wallet + back, positions, totals: { ...t, realized: t.realized + closingPnl, fees: t.fees + fee,
       count: t.count + 1, wins: t.wins + (closingPnl > 0 ? 1 : 0), liquidations: t.liquidations + (reason === "liquidated" ? 1 : 0) } });
     return { account_id: acc.id, pos, q, fill, fee, pnl: closingPnl, marginPart };
   });
@@ -332,7 +350,7 @@ export async function setOrders(key: string, stop: number | null, take: number |
     const pos = acc?.positions?.[key];
     if (!pos) throw new Error("no open position");
     if (stop && pos.side * (pos.entry - stop) <= 0 && pos.side * ((fpx(pos.symbol) ?? pos.entry) - stop) <= 0) throw new Error("the stop would trigger immediately");
-    tx.update(ACC_REF(), { positions: { ...acc.positions, [key]: { ...pos, stop: stop || null, take: take || null } } });
+    put(tx, acc, { positions: { ...acc.positions, [key]: { ...pos, stop: stop || null, take: take || null } } });
   });
 }
 
@@ -377,7 +395,7 @@ export async function settle() {
           // funding comes out of the position's margin (isolated), which moves the liquidation price
           const margin = p.margin - amount;
           const lev = (p.qty * p.entry) / Math.max(margin, 1e-9);
-          tx.update(ACC_REF(), { positions: { ...a.positions, [key]: { ...p, margin, leverage: lev, liq: liqPrice(p.entry, p.side, lev, p.symbol),
+          put(tx, a, { positions: { ...a.positions, [key]: { ...p, margin, leverage: lev, liq: liqPrice(p.entry, p.side, lev, p.symbol),
             funding: (p.funding ?? 0) + amount, funded_until: first + (n - 1) * FUNDING_MS } },
             totals: { ...a.totals, funding: (a.totals.funding ?? 0) + amount, realized: a.totals.realized - amount } });
         });
@@ -405,7 +423,7 @@ export async function settle() {
         await runTransaction(db, async (tx) => {
           const a: any = (await tx.get(ACC_REF())).data();
           const p = a?.positions?.[key];
-          if (p && p.opened_at === pos.opened_at) tx.update(ACC_REF(), { positions: { ...a.positions, [key]: { ...p, checked_at: now - (now % STEP) } } });
+          if (p && p.opened_at === pos.opened_at) put(tx, a, { positions: { ...a.positions, [key]: { ...p, checked_at: now - (now % STEP) } } }, true);
         });
       }
     }
