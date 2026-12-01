@@ -13,7 +13,7 @@ from app.db import get_db  # noqa: E402
 SYM = os.environ.get("COIN", "AAVE/USDT")
 SINCE = int(os.environ.get("SINCE_MS", str(int(time.time() * 1000) - 3 * 86400_000)))
 HIDE = {"entry", "stop", "tp1", "tp2", "tp3", "price", "exit", "qty", "stop0", "tp1_0", "fill_raw", "entry_zone_lo",
-        "entry_zone_hi", "margin", "old", "new", "price_at_change", "payload", "info", "inputs", "features"}
+        "entry_zone_hi", "margin", "old", "new", "price_at_change", "payload", "info", "inputs", "features", "summary", "path", "result", "data"}
 TIME_COLS = ("created_at", "opened_at", "closed_at", "ts", "at", "updated_at", "filled_at", "held_at", "exit_at")
 
 
@@ -32,7 +32,7 @@ def main():
     ids = set()
     for t in tables:
         cols = [r["name"] for r in db.query(f"PRAGMA table_info({t})")]
-        if "symbol" not in cols or t.startswith(("archive_", "mkt_", "market_", "derivs", "funding", "flow")) or t in ("candles", "predictions", "m1_tail", "guardian_m1", "radar_opportunities"):
+        if "symbol" not in cols or t.startswith(("archive_", "mkt_", "market_", "derivs", "funding", "flow")) or t in ("candles", "predictions", "m1_tail", "guardian_m1", "radar_opportunities", "model_versions", "analysis_results", "analyses", "forecasts", "features"):
             continue
         tc = next((c for c in TIME_COLS if c in cols), None)
         if not tc:
