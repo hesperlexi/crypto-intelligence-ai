@@ -14,6 +14,9 @@ SYM = os.environ.get("COIN", "AAVE/USDT")
 SINCE = int(os.environ.get("SINCE_MS", str(int(time.time() * 1000) - 3 * 86400_000)))
 HIDE = {"entry", "stop", "tp1", "tp2", "tp3", "price", "exit", "qty", "stop0", "tp1_0", "fill_raw", "entry_zone_lo",
         "entry_zone_hi", "margin", "old", "new", "price_at_change", "payload", "info", "inputs", "features", "summary", "path", "result", "data"}
+KEEP = {"id", "bot_id", "run", "signal_id", "timeframe", "side", "decision", "status", "fill_status", "created_at", "opened_at",
+        "closed_at", "filled_at", "held_at", "exit_reason", "return_pct", "return_net_pct", "pnl", "r_multiple", "tp1_hit",
+        "tp2_hit", "stop_hit", "reject_flag", "rule", "ts", "at", "field", "note", "leverage"}
 TIME_COLS = ("created_at", "opened_at", "closed_at", "ts", "at", "updated_at", "filled_at", "held_at", "exit_at")
 
 
@@ -38,7 +41,8 @@ def main():
         if not tc:
             continue
         try:
-            rows = db.query(f"SELECT * FROM {t} WHERE symbol = ? AND {tc} >= ? ORDER BY {tc}", (SYM, SINCE))
+            extra = " AND side != 0" if "side" in cols else ""
+            rows = db.query(f"SELECT * FROM {t} WHERE symbol = ? AND {tc} >= ?{extra} ORDER BY {tc}", (SYM, SINCE))
         except Exception as exc:
             out["tables"][t] = f"error {exc}"
             continue
@@ -46,7 +50,7 @@ def main():
         for r in rows[:80]:
             d = {}
             for c in cols:
-                if c in HIDE or c in ("symbol",):
+                if c in HIDE or c in ("symbol",) or c not in KEEP:
                     continue
                 v = r[c]
                 d[c] = iso(v) if c in TIME_COLS and v else v
