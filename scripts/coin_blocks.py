@@ -32,7 +32,7 @@ def main():
     ids = set()
     for t in tables:
         cols = [r["name"] for r in db.query(f"PRAGMA table_info({t})")]
-        if "symbol" not in cols or t.startswith("archive_") or t in ("candles", "predictions", "m1_tail", "guardian_m1"):
+        if "symbol" not in cols or t.startswith(("archive_", "mkt_", "market_", "derivs", "funding", "flow")) or t in ("candles", "predictions", "m1_tail", "guardian_m1", "radar_opportunities"):
             continue
         tc = next((c for c in TIME_COLS if c in cols), None)
         if not tc:
