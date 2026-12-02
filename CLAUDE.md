@@ -1883,3 +1883,22 @@ person per day but each refused job still costs it one write) - a per-member pac
   Trade · Community; Performance = Results · Quant desk · admin pages. Results tabs = Track record · Signal log · Demo bots;
   the practice Leaderboard moved to Community (`/community?tab=leaderboard`, tabs Posts | Leaderboard; old
   `/results?tab=leaderboard` redirects). Addresses unchanged.
+
+## Performance upgrade brief (owner, 2 Dec 2026; report = Claude Docs "Stage 1 report: why so few trades + ROI audit")
+Owner choices: investigate first, loosen a filter only on a test pass, test models (no swap, no RL / heavy deep models now),
+risk unchanged (no 0.25 % default exists in code), allocated capital = the trade's margin, monthly records public and frozen,
+Hesper entry on the Trade page, 2-3 card designs to choose from. **Stage 4 winners go live WATCH-ONLY first and are switched on
+only after the forward holdout (300 closed, ~mid-March 2027 at ~2.8 closed / day) confirms them.** Never read outcomes of
+held-back calls from 26 Nov on to pick rules (holdout).
+- Stage 1 findings (ops review 2 Dec, 26 Nov-2 Dec): 26 published (25 shorts), 270 held back - GRADE A ONLY 177, volume wall 32,
+  portfolio limit 19, bigger trend 18, costs / fees 17, BTC shock 5, sweep 2. Edge test passes on 0 of 32 coins.
+  Stage 4 tests to register: grade-B shorts 15m / 1h, TF quota 3 vs 4 / 5, volume wall alone, pooled trade-outcome model
+  (LightGBM vs CatBoost, with / without regime).
+- **Stage 2 live 2 Dec 2026 (branch `stage2-records`):** `services/monthly_records.py` (Dubai calendar months, calls CLOSED in
+  the month, net; a finished month frozen once in setting `monthly_records` 6 h after it ends (`GRACE_MS`), `METHOD` version,
+  never recalculated; running month `in_progress`; `days()` = per-Dubai-day buckets) -> `track_record.monthly`,
+  `track_record.live.days`, `public_record.monthly` (no new Firestore docs / rules). UI `components/MonthlyRecords.tsx`
+  (Results + `/record`, CSS `.mr-*`), `ResultsBoard` periods All / Today / Yesterday / 1 Week / 1 Month / 3 Months / Custom
+  (whole Dubai days from `live.days`; `onRange` narrows the Track record list, open rows always listed). ROI wording: bot
+  trades "Price move" + "ROI on margin" (`info.roe_pct`), bot "Account return", `PositionGrid` "Unrealised PNL / ROI",
+  "Allocated (margin)", practice journal realised ROI (`roe_pct`). Tests `tests/test_monthly_records.py`; seed `sampleMonthly` / `sampleDays`.
