@@ -1898,7 +1898,7 @@ held-back calls from 26 Nov on to pick rules (holdout).
   the month, net; a finished month frozen once in setting `monthly_records` 6 h after it ends (`GRACE_MS`), `METHOD` version,
   never recalculated; running month `in_progress`; `days()` = per-Dubai-day buckets) -> `track_record.monthly`,
   `track_record.live.days`, `public_record.monthly` (no new Firestore docs / rules). UI `components/MonthlyRecords.tsx`
-  (Results + `/record`, CSS `.mr-*`), `ResultsBoard` periods All / Today / Yesterday / 1 Week / 1 Month / 3 Months / Custom
+  (Results + `/record`, CSS `.mr-*`), `ResultsBoard` periods All / Today / Yesterday / 7 Days / 30 Days / 90 Days / Custom (owner wording, 2 Dec)
   (whole Dubai days from `live.days`; `onRange` narrows the Track record list, open rows always listed). ROI wording: bot
   trades "Price move" + "ROI on margin" (`info.roe_pct`), bot "Account return", `PositionGrid` "Unrealised PNL / ROI",
   "Allocated (margin)", practice journal realised ROI (`roe_pct`). Tests `tests/test_monthly_records.py`; seed `sampleMonthly` / `sampleDays`.

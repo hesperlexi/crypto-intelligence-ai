@@ -19,7 +19,7 @@ const OUTCOMES = [
 type Row = any;
 type Period = "all" | "today" | "yday" | "7d" | "30d" | "90d" | "custom";
 export type DayRange = [string, string];                       // Dubai days, both included ("2026-12-01")
-const PERIOD_LABEL: Record<Period, string> = { all: "All results", today: "Today", yday: "Yesterday", "7d": "1 week", "30d": "1 month", "90d": "3 months", custom: "Chosen dates" };
+const PERIOD_LABEL: Record<Period, string> = { all: "All results", today: "Today", yday: "Yesterday", "7d": "Last 7 days", "30d": "Last 30 days", "90d": "Last 90 days", custom: "Chosen dates" };
 const PERIOD_SUB: Record<Period, string> = { all: "", today: "closed today", yday: "closed yesterday", "7d": "closed in the last 7 days", "30d": "closed in the last 30 days", "90d": "closed in the last 90 days", custom: "closed between the chosen dates" };
 const PL = ({ long, short }: { long: string; short: string }) => <><span className="hidden sm:inline">{long}</span><span className="sm:hidden">{short}</span></>;
 // Stage 2 (2 Dec 2026): periods are whole Dubai days (the engine's own day buckets, `live.days`), so every period adds
@@ -106,7 +106,7 @@ export default function ResultsBoard({ d, sigs, roi, admin, avgTested, proven, o
           <div className="min-w-0">
             <div className="rb-periods"><Segmented label="Period" value={period} onChange={setPeriod}
               options={[["all", <PL key="a" long={d.record_since ? `Since ${fmtDate(d.record_since)}` : "All results"} short="All" />], ["today", "Today"],
-                ["yday", "Yesterday"], ["7d", "1 Week"], ["30d", "1 Month"], ["90d", "3 Months"], ["custom", "Custom"]] as const} /></div>
+                ["yday", "Yesterday"], ["7d", "7 Days"], ["30d", "30 Days"], ["90d", "90 Days"], ["custom", "Custom"]] as const} /></div>
             {period === "custom" && (
               <div className="rb-custom">
                 <label>From<input type="date" className="input" value={custom[0]} min={firstDay} max={today} onChange={(e) => e.target.value && setCustom([e.target.value, custom[1]])} /></label>
