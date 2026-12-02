@@ -1,8 +1,8 @@
 {
-  "at": "2026-12-02T08:46:49.934Z",
-  "sha": "e5bca6ae18b8ef0859320a928529170c4ff8e674",
-  "total": 147,
-  "passed": 147,
+  "at": "2026-12-02T09:28:46.232Z",
+  "sha": "ed5b1ae100c8ce42e08d4b395653e0375f06441c",
+  "total": 148,
+  "passed": 148,
   "failed": 0,
   "results": [
     {
@@ -355,6 +355,10 @@
     },
     {
       "name": "jobs: queue then watch own job (lib/api.ts queueJob flow)",
+      "ok": true
+    },
+    {
+      "name": "my last stand: a member queues start / stop / close only for themselves; reads only their own run",
       "ok": true
     },
     {
