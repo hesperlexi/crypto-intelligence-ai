@@ -1,5 +1,6 @@
 import { Component, type ReactNode, useMemo, useState } from "react";
-import { botFacts, PositionGrid } from "../components/PositionInfo";
+import { TradeCard, TradeList } from "../components/TradeCards";
+import { closedTradeView, copiedWhy, openTradeView } from "../lib/tradeViews";
 import LineChart, { Series } from "../components/LineChart";
 import LazyMount from "../components/LazyMount";
 import { Card, Empty, ErrorBox, Info, Loading, Note, Row, Stat } from "../components/ui";
@@ -108,6 +109,11 @@ function BotCard({ bot, cfg, admin, editing, onEdit, onSave, onToggle, onReset, 
   const openKey = `cia-bot-open-${bot.config.id}`;
   const [open, setOpen] = useState(() => { try { return localStorage.getItem(openKey) === "1"; } catch { return false; } });
   const flip = () => setOpen((v: boolean) => { try { localStorage.setItem(openKey, v ? "0" : "1"); } catch { /* ignore */ } return !v; });
+  const closedRows = useMemo(() => (bot.trades ?? []).map((t: any) => closedTradeView(t, { grade: t.info?.grade ?? null,
+    why: copiedWhy({ ...t, timeframe: t.info?.timeframe ?? bot.config.timeframe }, "This demo bot", t.info?.grade ?? ""),
+    source: `${bot.config.name} · demo bot, virtual money`, sub: `${t.symbol} · ${String(t.info?.timeframe ?? bot.config.timeframe ?? "").toUpperCase()}`,
+    extraFacts: [["Price move of the position", fmtPctRaw(t.return_pct)], ...(isNum(t.r_multiple) ? [["Result in R", `${t.r_multiple > 0 ? "+" : ""}${t.r_multiple.toFixed(2)}R`] as [string, string]] : [])] })),
+    [bot.trades, bot.config.name, bot.config.timeframe]);
   const live = bot.positions.map((p: any) => {
     const px = tickers[p.symbol]?.last ?? null;
     const u = px != null ? p.side * p.qty_open * (px - p.entry) : null;
@@ -155,19 +161,12 @@ function BotCard({ bot, cfg, admin, editing, onEdit, onSave, onToggle, onReset, 
         <div className="min-w-0">
           <div className="label mb-1">Open positions{bot.pending.length ? ` · ${bot.pending.length} pending limit order(s)` : ""}</div>
           {!isPred && live.length > 0 && (
-            <div className="mb-2 space-y-2">
-              {live.map((p: any) => (
-                <div key={p.id} className="tile p-3">
-                  <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
-                    <span className="font-semibold">{p.symbol}</span>
-                    <span className={`text-xs font-bold ${p.side > 0 ? "text-bull" : "text-bear"}`}>{p.side > 0 ? "▲ LONG" : "▼ SHORT"}</span>
-                    {fut && <span className="rounded bg-glass/[0.06] px-1.5 text-xs">Isolated {p.lev}x</span>}
-                    {p.info?.timeframe && <span className="text-xs uppercase text-mute">{p.info.timeframe}</span>}
-                    {p.opened_at ? <span className="ml-auto text-xs text-mute">opened {fmtTime(p.opened_at)}</span> : null}
-                  </div>
-                  <PositionGrid p={botFacts(p, p.px)} note={fut ? "Realized PNL includes the closed targets, fees and funding so far." : undefined} />
-                </div>
-              ))}
+            <div className="mb-2 space-y-3">
+              {live.map((p: any) => {
+                const pnl = p.u != null ? (p.realized ?? 0) + p.u : null;
+                return <TradeCard key={p.id} t={openTradeView({ ...p, timeframe: p.info?.timeframe ?? bot.config.timeframe }, { px: p.px, pnl, roi: pnl != null && p.margin ? (pnl / p.margin) * 100 : null, grade: p.info?.grade ?? null,
+                  why: copiedWhy({ ...p, timeframe: p.info?.timeframe ?? bot.config.timeframe }, "This demo bot", p.info?.grade ?? ""), source: `${bot.config.name} · demo bot, virtual money` })} />;
+              })}
             </div>
           )}
           {(isPred ? live.length : 0) || bot.pending.length ? (
@@ -218,6 +217,9 @@ function BotCard({ bot, cfg, admin, editing, onEdit, onSave, onToggle, onReset, 
       </div>
 
       <div className="mt-4">
+        {!isPred ? (
+          <TradeList className="bot-trades" rows={closedRows} title={`Closed trades (${bot.trades.length} most recent)`} empty="No closed trades yet." limit={10} />
+        ) : (<>
         <div className="label mb-1">Closed trades ({bot.trades.length} most recent)</div>
         {bot.trades.length ? (
           <div className="max-h-80 overflow-auto"><table className="grid-table">
@@ -238,6 +240,7 @@ function BotCard({ bot, cfg, admin, editing, onEdit, onSave, onToggle, onReset, 
             ))}</tbody>
           </table></div>
         ) : <Empty>No closed trades yet.</Empty>}
+        </>)}
       </div>
       {s.by_symbol?.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2 text-xs">

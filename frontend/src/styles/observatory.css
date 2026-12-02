@@ -1516,3 +1516,5 @@ svg .qd-grid { stroke: #172234; stroke-width: 1; }
 .hx-facts b { color: rgb(var(--text)); font-weight: 600; margin-left: 4px; }
 @media (max-width: 719px) { .hx-facts { margin-left: 0; flex: 1 0 100%; } .hx-entry .btn { flex: 1 0 100%; } }
 @media (max-width: 719px) { .hx-facts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 14px; } }
+.bot-trades.panel { background: transparent; box-shadow: none; border: 1px solid rgb(var(--line)); }
+.sc-grid { padding: 0; }

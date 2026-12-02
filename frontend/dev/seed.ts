@@ -628,7 +628,10 @@ function botsView() {
     const start = 10_000, eq = start * (1 + ret / 100);
     const positions = Array.from({ length: open }, (_, i) => {
       const sym = ["BTC/USDT", "SOL/USDT", "ETH/USDT"][i % 3], px = PRICES[sym].p;
-      return { id: `${tf}-p${i}`, symbol: sym, side: i % 2 ? -1 : 1, qty_open: 1500 / px, entry: px * (i % 2 ? 1.004 : 0.996), lev: 12, liq: px * (i % 2 ? 1.07 : 0.93), stop: px * (i % 2 ? 1.018 : 0.982), tp_hit: i };
+      const sd = i % 2 ? -1 : 1, en = px * (i % 2 ? 1.004 : 0.996), hit = i % 3;
+      return { id: `${tf}-p${i}`, symbol: sym, side: sd, qty: (hit ? 3000 : 1500) / px, qty_open: 1500 / px, entry: en, lev: 12, liq: px * (i % 2 ? 1.07 : 0.93),
+        stop0: en * (1 - sd * 0.018), stop: hit ? en : en * (1 - sd * 0.018), targets: [en * (1 + sd * 0.018), en * (1 + sd * 0.029), en * (1 + sd * 0.043)], tp_hit: hit,
+        margin: 1500 / 12, realized: hit ? 26.4 : -0.6, opened_at: NOW - (3 + i * 5) * H, info: { timeframe: tf, grade: "A", horizon_bars: 100 } };
     });
     return { config: { id: `futures-signal-ab-${tf}`, name: `Futures signals ${g} · ${tf.toUpperCase()}`, mode: "signal", market: "futures", timeframe: tf, grades: g === "A" ? ["A"] : ["A", "B"], leverage: 20, safe_leverage: true, enabled: true, starting_balance: start },
       state: { cash: eq * 0.8, equity: eq, benchmark: start, started_at: NOW - 30 * H, updated_at: NOW - 3 * 60_000, fees_paid: trades * 3.1, funding_paid: trades * 0.4, liquidations: 0 },

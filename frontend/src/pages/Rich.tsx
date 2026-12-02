@@ -13,6 +13,7 @@ import { CoinAvatar } from "../components/Polish";
 import { useFocusTrap } from "../components/Shell";
 import { ErrorBox } from "../components/ui";
 import { TradeCard, TradeList, type TradeView } from "../components/TradeCards";
+import { closedTradeView, copiedWhy, openTradeView } from "../lib/tradeViews";
 import { queueJob, setHesperVisibility, useApi, useHesperVisibility } from "../lib/api";
 import { download } from "../lib/cardCanvas";
 import { base, fmtDate, fmtPrice, isNum, slug } from "../lib/format";
@@ -92,37 +93,11 @@ function Level({ k, v, cls = "" }: { k: string; v: string; cls?: string }) {
   return <div className="min-w-0"><div className="label">{k}</div><div className={`num mt-0.5 truncate text-sm font-semibold ${cls}`}>{v}</div></div>;
 }
 
-// ---- Stage 3 (2 Dec 2026): challenge trades in plain words (facts from the engine; the sentences are fixed templates) ----
-const up = (o: any) => o.side > 0;
-const tfUp = (tf: unknown) => String(tf ?? "").toUpperCase();
-const whyText = (o: any) => `The challenge copied a fresh grade-A ${up(o) ? "long" : "short"} signal on ${coinName(o.symbol)} (${tfUp(o.timeframe)}): the technical picture and the AI models agreed on the ${up(o) ? "up" : "down"} side.`;
+// ---- Stage 3 (2 Dec 2026): challenge trades in plain words (lib/tradeViews: facts from the engine, fixed sentences) ----
+const whyText = (o: any) => copiedWhy(o, "The challenge").replace("copied a grade-A", "copied a fresh grade-A");
 
 function openView(o: any, live: LiveTrade, title: string): TradeView {
-  const hits = Number(o.tp_hit ?? 0), tg: number[] = (o.targets ?? []).filter(isNum), run = isNum(o.run_target) ? o.run_target : null;
-  const px = live.px, safe = isNum(o.stop) && o.side * (o.stop - o.entry) >= 0;
-  const atStop = isNum(o.stop) ? o.qty_open * Math.abs(o.entry - o.stop) : null;
-  const next = run
-    ? hits < tg.length ? `Nothing closes on the way. At target ${hits + 1} (${fmtPrice(tg[hits])}) the stop moves up; the whole trade closes at the final target ${fmtPrice(run)}.` : `The whole trade closes at the final target ${fmtPrice(run)}, or at the raised stop.`
-    : hits === 0 ? `At target 1 (${fmtPrice(tg[0])}) half is closed and the stop moves to the entry. If the stop (${fmtPrice(o.stop)}) is reached first, the trade closes at a loss.`
-    : hits < tg.length ? `${hits === 1 ? "Half" : "Three quarters"} of the trade is already closed in profit. Next is target ${hits + 1} (${fmtPrice(tg[hits])}); if price returns to the stop (${fmtPrice(o.stop)}), the rest closes there.`
-    : "Every target was reached; the last part is closing.";
-  return {
-    id: String(o.id), symbol: o.symbol, timeframe: o.timeframe, side: o.side, leverage: o.leverage, grade: "A", state: "running",
-    status: hits > 0 ? `Running · target ${hits} reached` : "Running",
-    pnl: live.pnl, roi: live.roi, allocated: o.margin, size: o.qty_open * (px ?? o.entry),
-    entry: o.entry, mark: px, stop: o.stop, stop0: o.stop0 ?? o.stop, targets: tg, hits, finalTarget: run,
-    stopNote: hits >= 2 ? "moved to target 1" : hits === 1 || (safe && isNum(o.stop0) && o.stop !== o.stop0) ? "moved to the entry" : "where the trade is wrong",
-    opened_at: o.opened_at, why: whyText(o), next,
-    risk: safe ? "The stop is at the entry or better, so what is left can no longer turn into a loss (fees aside)."
-      : atStop != null ? `If the stop is reached, this trade loses about ${cents(atStop)}${isNum(o.risk_pct) && o.risk_pct > 0 ? `, which is ${o.risk_pct}% of the run's balance` : ""}.` : null,
-    source: `${title} · copies a grade-A AI signal`,
-    facts: [
-      ["All targets", tg.map((x) => fmtPrice(x)).join(" · ") || "—"], ...(run ? [["Final target (let it run)", fmtPrice(run)] as [string, string]] : []),
-      ["First stop", isNum(o.stop0) ? fmtPrice(o.stop0) : fmtPrice(o.stop)], ["Liquidation price", isNum(o.liq) && o.liq > 0 ? fmtPrice(o.liq) : "—"],
-      ["Leverage", `${Math.round(o.leverage)}x`], ["Profit already booked", signedUsd(o.realized ?? 0)],
-      ["Time limit", isNum(o.horizon_bars) ? `${o.horizon_bars} candles of ${tfUp(o.timeframe)}` : "—"], ["Opened", fmtDate(o.opened_at)],
-    ],
-  };
+  return openTradeView(o, { px: live.px, pnl: live.pnl, roi: live.roi, why: whyText(o), source: `${title} · copies a grade-A AI signal`, riskOf: "the run's balance" });
 }
 
 function pendingView(p: any, px: number | null, title: string): TradeView {
@@ -136,33 +111,9 @@ function pendingView(p: any, px: number | null, title: string): TradeView {
   };
 }
 
-const EXIT_WORDS: [RegExp, string, string][] = [
-  [/liquidat/i, "Liquidated", "Price moved against the trade past the liquidation price; the money in this trade was lost."],
-  [/tp3|target 3|final/i, "Closed · all targets", "Every target was reached and the last part closed in profit."],
-  [/trail/i, "Closed · raised stop", "Targets were reached, then price came back to the raised stop and the rest closed there, still in profit."],
-  [/break/i, "Closed · at the entry", "Target 1 was reached and half was closed in profit; price then came back to the entry and the rest closed there."],
-  [/tp2|target 2/i, "Closed · target 2", "Targets 1 and 2 were reached; the trade closed in profit."],
-  [/tp1|target 1/i, "Closed · target 1", "Target 1 was reached; the trade closed in profit."],
-  [/admin/i, "Closed by admin", "The admin closed this trade at the market price."],
-  [/time|expire/i, "Closed · time limit", "The time limit ran out and the trade closed at the market price."],
-  [/revers|flip/i, "Closed · signal changed", "The AI signal changed side, so the trade was closed at the market price."],
-  [/stop/i, "Closed · stop-loss", "Price reached the stop-loss before any target; the trade closed at a loss."],
-];
-
 function closedView(t: any, title: string): TradeView {
-  const w = EXIT_WORDS.find(([re]) => re.test(String(t.exit_reason ?? "")));
-  return {
-    id: String(t.id), symbol: t.symbol, timeframe: t.timeframe, side: t.side, leverage: t.leverage, grade: "A", state: "closed",
-    status: w ? w[1] : `Closed · ${t.exit_reason ?? "—"}`, pnl: t.pnl, roi: t.roi_pct, allocated: t.margin,
-    size: isNum(t.margin) && isNum(t.leverage) ? t.margin * t.leverage : null, entry: t.entry, mark: t.exit, hits: Number(t.tp_hit ?? 0),
-    opened_at: t.opened_at, closed_at: t.closed_at, why: whyText(t), next: w ? w[2] : null,
-    sub: `Run #${t.run} · ${tfUp(t.timeframe)}`, source: `${title} · run #${t.run}`,
-    facts: [
-      ["Run", `#${t.run}`], ["Balance before → after", `${usd(t.balance_before)} → ${usd(t.balance_after)}`], ["Leverage", `${Math.round(t.leverage)}x`],
-      ...(isNum(t.fees) ? [["Fees paid", cents(t.fees)] as [string, string]] : []), ...(isNum(t.funding) ? [["Funding", cents(t.funding)] as [string, string]] : []),
-      ["How it closed", String(t.exit_reason ?? "—")], ["Closed", fmtDate(t.closed_at)],
-    ],
-  };
+  return closedTradeView(t, { why: whyText(t), source: `${title} · run #${t.run}`, sub: `Run #${t.run} · ${String(t.timeframe ?? "").toUpperCase()}`,
+    extraFacts: [["Run", `#${t.run}`], ["Balance before → after", `${usd(t.balance_before)} → ${usd(t.balance_after)}`]] });
 }
 
 function OpenTrade({ o, live: run, extra, title = "Hesper Challenge" }: { o: any; live: ReturnType<typeof useLiveRun>; extra?: React.ReactNode; title?: string }) {

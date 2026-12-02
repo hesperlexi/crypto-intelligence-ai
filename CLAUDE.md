@@ -1917,3 +1917,11 @@ held-back calls from 26 Nov on to pick rules (holdout).
   liquidation), build AFTER the Stage 3 cards are finished, on the auto-trade path (own challenge balance beside the practice
   account, one run per member, daily start limit; never one engine copy of `LastStand` per member - round time / free-plan
   writes). Personal runs appear on the Community leaderboard by username only. Uses `TradeCard` / `TradeList`.
+  Owner 2 Dec: ONE personal run at a time per member (Claude's default: up to 3 starts a day unless the owner says otherwise).
+- **Stage 3 part 2 (2 Dec 2026, branch `stage3-part2`; preview until the owner says go live):** `lib/tradeViews.ts`
+  (`openTradeView`, `closedTradeView`, `copiedWhy`, `EXIT_WORDS`: engine position / closed trade -> `TradeView`; Rich.tsx
+  and Bots.tsx both use it). Demo bots: open positions = `TradeCard`, closed trades = `TradeList` (`.bot-trades`; the
+  prediction tracker keeps its table). Signal card (`TradeCall`): the 4-cell metric strip became the 8-cell `.tcd-grid`
+  (entry, current price, stop, next target, leverage, risk / reward, published, open for); everything else on the card kept.
+  Deliberately NOT converted: the Results record list (rows already open `RecordSheet` with the admin controls) and the
+  Trade terminal's position rows (they carry the close / TP-SL buttons).
