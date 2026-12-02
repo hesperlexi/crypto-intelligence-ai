@@ -1,3 +1,4 @@
+import { ChallengeGate } from "./components/HesperEntry";
 import { onAuthStateChanged, signInWithPopup, signOut, User } from "firebase/auth";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import CoinSearch from "./components/CoinSearch";
@@ -380,6 +381,7 @@ function Shell({ user }: { user: User }) {
             <Route path="/alerts" element={<Alerts />} />
             <Route path="/health" element={<AdminOnly><Health /></AdminOnly>} />
             <Route path="/rich" element={<AdminOnly><Rich /></AdminOnly>} />
+            <Route path="/challenge" element={<ChallengeGate><Rich /></ChallengeGate>} />
             <Route path="/guardian" element={<AdminOnly><Guardian /></AdminOnly>} />
             <Route path="/lab" element={<AdminOnly><Lab /></AdminOnly>} />
             <Route path="/settings" element={<Settings />} />

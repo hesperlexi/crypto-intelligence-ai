@@ -30,7 +30,7 @@ export const HUBS: Hub[] = [
     id: "portfolio", to: "/portfolio", label: "Portfolio", short: "Portfolio", icon: "/portfolio",
     tabs: [
       { to: "/portfolio", label: "Positions & risk" },
-      { to: "/paper", label: "Trade" },
+      { to: "/paper", label: "Trade", also: ["/challenge"] },
       { to: "/community", label: "Community" },
     ],
   },
