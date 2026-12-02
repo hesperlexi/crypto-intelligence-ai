@@ -1941,3 +1941,20 @@ held-back calls from 26 Nov on to pick rules (holdout).
   `views/leaderboard.stand` (usernames only, best balance multiple). Pushes open / close / run end (url `/laststand`).
   UI: `pages/MyStand.tsx` (route `/laststand`, Trade tab), `HesperEntry.MyStandEntry` card on Trade,
   `Leaderboard.StandBoard`. Tests `tests/test_mystand.py`, rules test "my last stand: ...". Seed `myStand()`.
+- **Stage 4 study done 2 Dec 2026 (branch `stage4-tests`, NOT on main; research only, nothing live changed):**
+  `python -m app.research_stage4` (`research_stage4.py`, workflow `research-stage4.yml`, `research-results/results/stage4-latest.json`,
+  tests `tests/test_research_stage4.py`). 1001 unseen calls before guards; baseline = today's pipeline (grade rules, bigger
+  trend, volume wall, sweep 6 h, BTC shock 12h z1.5 6h, drift + volatility, quota 3 per timeframe and side COUNTED IN CALLS -
+  stricter than live, which counts remaining risk - loss stop 3R / 6R): 389 calls, -13.2R, DD 43.5R (4h -15.7R / 220,
+  1h -7.1R / 28, 12h +4.6R / 106, 15m +3.6R / 13). 15 registered verdicts, Holm: **nothing passes**.
+  Grade-B shorts 1h: on 1h -7.1R -> +8.9R (28 -> 124 calls, both halves, DD 12.2 -> 8.5, bootstrap 98 %) = raw PASS, FAIL
+  after Holm; added calls +0.10R, 57 % won. Grade-B shorts 15m: 13 -> 172 calls, +3.6R -> +13.5R, added +0.08R / 58 % won,
+  FAIL (drawdown 2.1 -> 11.2R, bootstrap 74 %). The "all timeframes" verdict cannot pass for either: 15m / 1h test calls
+  lie only in the later half. Volume wall removed: FAIL (-13.2 -> -14.6R, DD 49R; the calls it holds back average -0.015R) -
+  keep it. Quota 4: +58 calls at +0.18R, -13.2 -> -4.3R, INCONCLUSIVE (62 differ); quota 5: +100 calls at +0.12R, both
+  halves better, bootstrap 83 % -> FAIL. Pooled outcome model (walk-forward 30-day blocks, keeps 70 %): LightGBM -13.2 ->
+  +3.4R, DD 43.5 -> 27.4R, both halves, bootstrap 94.7 % (just under 95) -> FAIL, AUC 0.516; with regime inputs worse
+  (AUC 0.54 but -6.2R); CatBoost FAIL (80 %), CatBoost + regime FAIL. Owner rule (loosen only on a pass) -> no change.
+  Already measured forward without any switch: grade-B calls ("GRADE A ONLY") and quota-blocked calls ("PORTFOLIO LIMIT")
+  are followed in `rejected_signals`; candidates to register for the forward-holdout confirmation (300 closed, ~mid-March
+  2027): grade-B shorts 1h, grade-B shorts 15m, quota 4 / 5, the LightGBM filter (needs a shadow score on live calls first).
