@@ -1902,3 +1902,13 @@ held-back calls from 26 Nov on to pick rules (holdout).
   (whole Dubai days from `live.days`; `onRange` narrows the Track record list, open rows always listed). ROI wording: bot
   trades "Price move" + "ROI on margin" (`info.roe_pct`), bot "Account return", `PositionGrid` "Unrealised PNL / ROI",
   "Allocated (margin)", practice journal realised ROI (`roe_pct`). Tests `tests/test_monthly_records.py`; seed `sampleMonthly` / `sampleDays`.
+- **Stage 3 part 1 live 2 Dec 2026 (branch `stage3-cards`; owner picked the mix: design A for one trade, design C for lists;
+  mockups were scratch files):** `components/TradeCards.tsx` - one shape `TradeView` for any trade; `TradeCard` (A: P&L +
+  ROI on the allocated margin, 8-cell grid, `TradeRail` stop -> entry -> TP1-3, Why / What happens next / At risk now,
+  Details fold = TRADE FACTS apart from AI COMMENT + grade note) and `TradeList` (C: rows open the same body). CSS `.tcd-*`,
+  `.tcl-*` (observatory.css). Hesper Challenge + Last Stand use them (`Rich.tsx` `openView` / `pendingView` / `closedView`,
+  fixed template sentences from engine numbers, `EXIT_WORDS`; closed challenge trades store no stop / targets, so no rail).
+  `components/HesperEntry.tsx`: entry card on the Trade page (`.hx-entry`) + member route `/challenge` (`ChallengeGate`:
+  admin -> `/rich`, members only while `config/hesper.visibility` is members, else `/paper`; rules unchanged);
+  `hubs.ts` Trade tab `also: ["/challenge"]`. STILL TO DO: the same card / list on Signals, Demo bots, practice
+  positions and the Results list; then Stage 4 tests and Stage 5 consistency pass.
