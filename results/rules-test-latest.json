@@ -1,8 +1,8 @@
 {
-  "at": "2026-11-29T07:26:37.912Z",
-  "sha": "e3021a8b3df5cb30798f7dbbd416ad86da2b8619",
-  "total": 145,
-  "passed": 145,
+  "at": "2026-12-02T06:03:18.178Z",
+  "sha": "7c719446d763f61460c7fab9b60eedbae8b21034",
+  "total": 147,
+  "passed": 147,
   "failed": 0,
   "results": [
     {
@@ -383,6 +383,14 @@
     },
     {
       "name": "paper: a reset may start a new $1,000 account but never a new account above $1,000,000 or with fake deposits",
+      "ok": true
+    },
+    {
+      "name": "paper pacing: the day's write count goes up by exactly one, restarts only on a new day, and stops at the limit",
+      "ok": true
+    },
+    {
+      "name": "paper trades: a trade record is accepted only together with a counted account write",
       "ok": true
     },
     {
