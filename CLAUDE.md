@@ -1977,3 +1977,9 @@ held-back calls from 26 Nov on to pick rules (holdout).
   "ROI" (Trade positions said ROE), "P&L" (not P/L), "Stop-loss" / "Take-profit" (Backtest, Auto-trade). Left as is on
   purpose: "Mark price" in the exchange-style position block vs "Current price" on trade cards; the Results record list
   and the Trade terminal's position rows keep their own layout (admin / trading controls).
+- **Stage 5 wording, part 2 (owner "2 - confirmed - go live", 2 Dec 2026, branch `price-wording`, live):** one name for the
+  live price: "Current price" (position block `PositionInfo`, Trade position drawer, Paper spot assets; "Current" in the
+  tight Trade position rows / spot table header) - "Mark price" is no longer shown. Item 1 (owner: "you decide"): the
+  Results record list and the Trade terminal's position rows KEEP their own layout (Claude's decision: the Results rows
+  open the record sheet with the admin controls and the owner has twice asked to leave Results alone; the Trade rows are
+  the working controls - TP / SL, Close 50 %, Close all - and the explaining card would push them down on phones).

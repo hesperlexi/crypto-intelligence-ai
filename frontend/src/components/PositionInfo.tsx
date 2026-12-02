@@ -56,7 +56,7 @@ export function PositionGrid({ p, allTps = false, note }: { p: PositionFacts; al
         <Cell k="Allocated (margin)" v={usd(n.margin)} />
         <Cell k="Leverage" v={`${fmtNum(p.lev, p.lev % 1 ? 1 : 0)}x`} />
         <Cell k="Entry price" v={fmtPrice(p.entry)} />
-        <Cell k="Mark price" v={isNum(p.mark) ? fmtPrice(p.mark) : "—"} />
+        <Cell k="Current price" v={isNum(p.mark) ? fmtPrice(p.mark) : "—"} />
         <Cell k="Liq. price" v={isNum(p.liq) && (p.liq as number) > 0 ? fmtPrice(p.liq) : "—"} cls="text-warn" />
       </dl>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-glass/[0.06] pt-2 text-xs">

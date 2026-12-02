@@ -509,7 +509,7 @@ const FutPositionRow = memo(function FutPositionRow({ p, act, editing, setEdit, 
         <div className="text-right"><div className={`num font-semibold ${tone(p.upnl)}`}>{p.upnl != null ? `${signed(p.upnl)} USDT` : "—"}</div><div className={`num text-xs ${tone(p.upnl)}`}>{fmtPctRaw(p.roe_pct, 1)} ROI</div></div>
       </div>
       <dl className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-4 xl:grid-cols-8">
-        {([["Size", `${fmtNum(p.notional, 0)} USDT`], ["Entry", fmtPrice(p.entry)], ["Mark", fmtPrice(p.mark)], ["Liq. price", fmtPrice(p.liq)], ["Margin", `${fmtNum(p.margin)} USDT`],
+        {([["Size", `${fmtNum(p.notional, 0)} USDT`], ["Entry", fmtPrice(p.entry)], ["Current", fmtPrice(p.mark)], ["Liq. price", fmtPrice(p.liq)], ["Margin", `${fmtNum(p.margin)} USDT`],
           ["TP", p.take ? fmtPrice(p.take) : "—"], ["SL", p.stop ? fmtPrice(p.stop) : "—"], ["Funding", `${fmtNum(-(p.funding ?? 0), 3)} USDT`]] as const).map(([k, v]) => (
           <div key={k} className="min-w-0"><dt className="text-xs text-mute">{k}</dt><dd className={`num mt-0.5 truncate text-[13px] font-medium ${k === "Liq. price" ? "text-warn" : k === "TP" ? "text-bull" : k === "SL" ? "text-bear" : ""}`}>{v}</dd></div>
         ))}
@@ -663,7 +663,7 @@ function PositionDrawer({ market, d, id, act, onPair, onClose }: { market: Mkt; 
       ["Margin mode", `Isolated · ${d.mode === "hedge" ? "Hedge" : "One-way"} mode`],
       ["Size", <>{fmtNum(p.qty, 6)} {base(p.symbol)}<span className="block text-xs text-mute">{fmtNum(p.notional, 2)} USDT notional</span></>],
       ["Entry price", fmtPrice(p.entry)],
-      ["Mark price", <>{fmtPrice(p.mark)}<span className="block text-xs text-mute">live futures price</span></>],
+      ["Current price", <>{fmtPrice(p.mark)}<span className="block text-xs text-mute">live futures price</span></>],
       ["Unrealised P&L", <>{p.upnl != null ? `${signed(p.upnl)} USDT` : "—"}<span className="block text-xs">{fmtPctRaw(p.roe_pct, 2)} ROI on margin</span></>, tone(p.upnl)],
       ["Margin", `${fmtNum(p.margin)} USDT`],
       ["Liquidation price", fmtPrice(p.liq), "text-warn"],
