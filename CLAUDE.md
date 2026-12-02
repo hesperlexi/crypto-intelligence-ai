@@ -1925,7 +1925,7 @@ held-back calls from 26 Nov on to pick rules (holdout).
   (entry, current price, stop, next target, leverage, risk / reward, published, open for); everything else on the card kept.
   Deliberately NOT converted: the Results record list (rows already open `RecordSheet` with the admin controls) and the
   Trade terminal's position rows (they carry the close / TP-SL buttons).
-- **Members' own Last Stand built 2 Dec 2026 (branch `member-stand`, PREVIEW - not live until the owner says "go live"):**
+- **Members' own Last Stand live 2 Dec 2026 (branch `member-stand`, PR #7; owner "go live"):**
   `services/mystand.py`. ONE reference book `CallBook(LastStand)` (state `standbook_state`, tables `standbook_runs/_trades`,
   unlimited slots, sized for a fixed $1M balance, `BOOK_CHECK` False, never rests / ends; `adjust._hesper` and
   `worker.coin_busy` include it) takes every fresh grade-A call with Last Stand leverage and exits. A member's run is a
