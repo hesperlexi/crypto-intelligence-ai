@@ -69,8 +69,8 @@ export default function Backtest() {
           {f.sizing === "fraction"
             ? <label className="text-xs text-mute">Equity fraction (0–1)<input className="input mt-1" inputMode="decimal" value={f.fraction} onChange={(e) => up("fraction", e.target.value)} /></label>
             : <label className="text-xs text-mute">Risk per trade (0.01 = 1%)<input className="input mt-1" inputMode="decimal" value={f.risk_per_trade} onChange={(e) => up("risk_per_trade", e.target.value)} /></label>}
-          <label className="text-xs text-mute">Stop loss (ATR multiples, blank = none)<input className="input mt-1" inputMode="decimal" value={f.stop_atr} onChange={(e) => up("stop_atr", e.target.value)} /></label>
-          <label className="text-xs text-mute">Take profit (ATR multiples, blank = none)<input className="input mt-1" inputMode="decimal" value={f.take_profit_atr} onChange={(e) => up("take_profit_atr", e.target.value)} /></label>
+          <label className="text-xs text-mute">Stop-loss (ATR multiples, blank = none)<input className="input mt-1" inputMode="decimal" value={f.stop_atr} onChange={(e) => up("stop_atr", e.target.value)} /></label>
+          <label className="text-xs text-mute">Take-profit (ATR multiples, blank = none)<input className="input mt-1" inputMode="decimal" value={f.take_profit_atr} onChange={(e) => up("take_profit_atr", e.target.value)} /></label>
           <label className="text-xs text-mute">Trading fee per side<input className="input mt-1" inputMode="decimal" placeholder={String(costs?.fee_rate ?? "")} value={f.fee_rate} onChange={(e) => up("fee_rate", e.target.value)} /></label>
           <label className="text-xs text-mute">Slippage (bps per side)<input className="input mt-1" inputMode="decimal" placeholder={String(costs?.slippage_bps ?? "")} value={f.slippage_bps} onChange={(e) => up("slippage_bps", e.target.value)} /></label>
           <label className="text-xs text-mute">Spread (bps)<input className="input mt-1" inputMode="decimal" placeholder={String(costs?.spread_bps ?? "")} value={f.spread_bps} onChange={(e) => up("spread_bps", e.target.value)} /></label>

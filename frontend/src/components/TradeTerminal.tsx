@@ -506,7 +506,7 @@ const FutPositionRow = memo(function FutPositionRow({ p, act, editing, setEdit, 
           <span className={`rounded px-1.5 py-0.5 text-xs font-bold ${p.side > 0 ? "bg-bull/15 text-bull" : "bg-bear/15 text-bear"}`}>{sideName(p.side)} {fmtNum(p.leverage, 1)}x</span>
           {p.auto && <span className="rounded bg-accent/15 px-1.5 py-0.5 text-xs font-bold text-accent" title="Opened automatically from an app signal">AUTO</span>}
         </div>
-        <div className="text-right"><div className={`num font-semibold ${tone(p.upnl)}`}>{p.upnl != null ? `${signed(p.upnl)} USDT` : "—"}</div><div className={`num text-xs ${tone(p.upnl)}`}>{fmtPctRaw(p.roe_pct, 1)} ROE</div></div>
+        <div className="text-right"><div className={`num font-semibold ${tone(p.upnl)}`}>{p.upnl != null ? `${signed(p.upnl)} USDT` : "—"}</div><div className={`num text-xs ${tone(p.upnl)}`}>{fmtPctRaw(p.roe_pct, 1)} ROI</div></div>
       </div>
       <dl className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-4 xl:grid-cols-8">
         {([["Size", `${fmtNum(p.notional, 0)} USDT`], ["Entry", fmtPrice(p.entry)], ["Mark", fmtPrice(p.mark)], ["Liq. price", fmtPrice(p.liq)], ["Margin", `${fmtNum(p.margin)} USDT`],
@@ -573,7 +573,7 @@ function History({ rows, market, onPair }: { rows: any[]; market: Mkt; onPair: (
   if (!rows.length) return <p className="py-6 text-center text-sm text-mute">No trades yet.</p>;
   return (
     <div className="max-h-96 overflow-auto"><table className="grid-table">
-      <thead><tr><th>Time</th><th>Pair</th><th>Action</th><th className="text-right">Price</th><th className="text-right">Qty</th><th className="text-right">Fee</th><th className="text-right">Realized P&L</th></tr></thead>
+      <thead><tr><th>Time</th><th>Pair</th><th>Action</th><th className="text-right">Price</th><th className="text-right">Qty</th><th className="text-right">Fee</th><th className="text-right">Realised P&L</th></tr></thead>
       <tbody>{rows.slice(0, 100).map((t) => {
         const label = market === "futures" ? `${t.type === "OPEN" ? "Open" : "Close"} ${t.side > 0 ? "long" : "short"}${t.reason && t.reason !== "manual" ? ` · ${t.reason}` : ""}${t.order_type === "LIMIT" ? " · limit" : ""}` : `${t.side === "BUY" ? "Buy" : "Sell"}${t.order_type === "LIMIT" ? " · limit" : ""}`;
         const pnl = t.realized_pnl;
@@ -613,13 +613,13 @@ function Assets({ d, market, act }: { d: any; market: Mkt; act: (fn: () => Promi
   const items: [string, string, string?][] = market === "futures" ? [
     ["Equity", `${fmtNum(d.equity)} USDT`, tone(d.return_pct)], ["Deposited", `${fmtNum(d.deposited)} USDT`], ["P&L", `${d.pnl >= 0 ? "+" : ""}${fmtNum(d.pnl)} USDT`, tone(d.pnl)],
     ["Return", fmtPctRaw(d.return_pct), tone(d.return_pct)], ["Available", `${fmtNum(d.wallet)} USDT`],
-    ["In orders", `${fmtNum(d.reserved ?? 0)} USDT`], ["Margin in use", `${fmtNum(d.margin_used)} USDT`], ["Unrealized P&L", `${fmtNum(d.unrealized_pnl)} USDT`, tone(d.unrealized_pnl)],
-    ["Realized P&L", `${fmtNum(d.realized_pnl)} USDT`, tone(d.realized_pnl)], ["Fees / funding", `${fmtNum(d.fees)} / ${fmtNum(d.funding)}`], ["Win rate", d.win_rate != null ? `${Math.round(d.win_rate * 100)}% of ${d.closed}` : "—"], ["Liquidations", String(d.liquidations ?? 0)],
+    ["In orders", `${fmtNum(d.reserved ?? 0)} USDT`], ["Margin in use", `${fmtNum(d.margin_used)} USDT`], ["Unrealised P&L", `${fmtNum(d.unrealized_pnl)} USDT`, tone(d.unrealized_pnl)],
+    ["Realised P&L", `${fmtNum(d.realized_pnl)} USDT`, tone(d.realized_pnl)], ["Fees / funding", `${fmtNum(d.fees)} / ${fmtNum(d.funding)}`], ["Win rate", d.win_rate != null ? `${Math.round(d.win_rate * 100)}% of ${d.closed}` : "—"], ["Liquidations", String(d.liquidations ?? 0)],
   ] : [
     ["Equity", `${fmtNum(d.equity)} USDT`, tone(d.return_pct)], ["Deposited", `${fmtNum(d.deposited)} USDT`], ["P&L", `${d.pnl >= 0 ? "+" : ""}${fmtNum(d.pnl)} USDT`, tone(d.pnl)],
     ["Return", fmtPctRaw(d.return_pct), tone(d.return_pct)], ["Cash", `${fmtNum(d.cash)} USDT`],
-    ["In orders", `${fmtNum(d.reserved ?? 0)} USDT`], ["Coins value", `${fmtNum(d.market_value)} USDT`], ["Unrealized P&L", `${fmtNum(d.unrealized_pnl)} USDT`, tone(d.unrealized_pnl)],
-    ["Realized P&L", `${fmtNum(d.realized_pnl)} USDT`, tone(d.realized_pnl)], ["Fees", `${fmtNum(d.fees)} USDT`], ["Trades", String(d.trade_count ?? 0)],
+    ["In orders", `${fmtNum(d.reserved ?? 0)} USDT`], ["Coins value", `${fmtNum(d.market_value)} USDT`], ["Unrealised P&L", `${fmtNum(d.unrealized_pnl)} USDT`, tone(d.unrealized_pnl)],
+    ["Realised P&L", `${fmtNum(d.realized_pnl)} USDT`, tone(d.realized_pnl)], ["Fees", `${fmtNum(d.fees)} USDT`], ["Trades", String(d.trade_count ?? 0)],
     ["vs buy & hold BTC", d.benchmark?.excess_pct != null ? fmtPctRaw(d.benchmark.excess_pct) : "—", tone(d.benchmark?.excess_pct)],
   ];
   return (

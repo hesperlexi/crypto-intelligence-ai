@@ -68,8 +68,8 @@ function SpotPaper() {
               <Stat label="Equity" value={`$${fmtNum(d.equity)}`} sub={`started with $${fmtNum(d.account.starting_balance)}`} />
               <Stat label="Return" value={fmtPctRaw(d.return_pct)} className={tone(d.return_pct)} />
               <Stat label="Cash" value={`$${fmtNum(d.cash)}`} />
-              <Stat label="Unrealized P&L" value={`$${fmtNum(d.unrealized_pnl)}`} className={tone(d.unrealized_pnl)} />
-              <Stat label="Realized P&L" value={`$${fmtNum(d.realized_pnl)}`} className={tone(d.realized_pnl)} sub="net of fees" />
+              <Stat label="Unrealised P&L" value={`$${fmtNum(d.unrealized_pnl)}`} className={tone(d.unrealized_pnl)} />
+              <Stat label="Realised P&L" value={`$${fmtNum(d.realized_pnl)}`} className={tone(d.realized_pnl)} sub="net of fees" />
               <Stat label="Fees / slippage paid" value={`$${fmtNum(d.fees)} / $${fmtNum(d.slippage)}`} />
             </div>
             <div className="mt-4 rounded-md border border-line bg-raised/40 p-3 text-sm">

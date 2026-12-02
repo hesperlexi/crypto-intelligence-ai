@@ -163,7 +163,7 @@ export function FastStrategyCard({ f }: { f: any }) {
         <div><div className="text-xs text-mute">Profit factor</div><div className="num">{isNum(o.profit_factor) ? o.profit_factor.toFixed(2) : "–"}</div></div>
         <div><div className="text-xs text-mute">Max drawdown</div><div className="num text-bear">{isNum(o.max_dd_r) ? `−${o.max_dd_r.toFixed(2)}R` : "–"}</div></div>
       </div>
-      <p className="mt-2 text-xs text-mute">Open {f.stats?.open ?? 0} · net P/L ${isNum(f.stats?.net_pnl) ? f.stats.net_pnl.toFixed(2) : "0.00"} · fees ${isNum(f.stats?.fees) ? f.stats.fees.toFixed(2) : "0.00"} · risk {f.config?.risk_pct}% per trade · {f.stats?.basis}</p>
+      <p className="mt-2 text-xs text-mute">Open {f.stats?.open ?? 0} · net P&L ${isNum(f.stats?.net_pnl) ? f.stats.net_pnl.toFixed(2) : "0.00"} · fees ${isNum(f.stats?.fees) ? f.stats.fees.toFixed(2) : "0.00"} · risk {f.config?.risk_pct}% per trade · {f.stats?.basis}</p>
       {!!(p.failed ?? []).length && (
         <details className="mt-2 text-xs"><summary className="cursor-pointer text-mute">Why not eligible ({p.failed.length})</summary>
           <ul className="mt-1 space-y-0.5 text-mute">{p.failed.map((x: string) => <li key={x}>· {x}</li>)}</ul></details>

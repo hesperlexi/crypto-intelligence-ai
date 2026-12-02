@@ -1971,3 +1971,9 @@ held-back calls from 26 Nov on to pick rules (holdout).
   sticks). `bots.demo_view`: a `test_only` bot sees ONLY the test call (never a public or demo call); `_policy_bot` leaves
   its grades. Demo bots page: badge "Test · not in our results". Never in the record, Results, Telegram, auto-trade,
   Hesper / Last Stand. Compare with the 1h / 15m signal bots when the forward holdout unlocks. Tests `tests/test_b_short_bots.py`.
+- **Stage 5 first pass (2 Dec 2026, branch `stage4-tests`, with the test bots; live only after "go live"):** scan of 35
+  pages x 3 widths (1440 / 390 / 320, member + admin preview; scratch `scan.cjs`): no sideways scroll, no page errors, no
+  empty pages, no "undefined / NaN" text. Wording made one: "Realised / Unrealised P&L" (Trade assets said Realized),
+  "ROI" (Trade positions said ROE), "P&L" (not P/L), "Stop-loss" / "Take-profit" (Backtest, Auto-trade). Left as is on
+  purpose: "Mark price" in the exchange-style position block vs "Current price" on trade cards; the Results record list
+  and the Trade terminal's position rows keep their own layout (admin / trading controls).
