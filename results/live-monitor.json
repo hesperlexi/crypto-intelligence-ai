@@ -1,0 +1,566 @@
+{
+ "ok": true,
+ "note": "Monitoring only: live results as on the Results page. Not for choosing or tuning rules (holdout).",
+ "at": 1796210346073,
+ "record_since": 1795511383715,
+ "since_record_start": {
+  "by_tf": {
+   "12h": {
+    "published": {
+     "calls": 14,
+     "open": 3,
+     "long": 0,
+     "short": 14,
+     "n": 11,
+     "win_rate": 1.0,
+     "avg_r": 0.0964,
+     "total_r": 1.06
+    },
+    "held_back_by_filter": {
+     "AGAINST BIGGER TREND": {
+      "held_back": 2,
+      "n": 0
+     },
+     "BTC SHOCK": {
+      "held_back": 6,
+      "n": 0
+     },
+     "FILTERED": {
+      "held_back": 2,
+      "n": 1,
+      "win_rate": 0.0,
+      "avg_r": -1.0141,
+      "total_r": -1.01
+     },
+     "LIQUIDITY SWEEP": {
+      "held_back": 3,
+      "n": 0
+     },
+     "PORTFOLIO LIMIT": {
+      "held_back": 9,
+      "n": 0
+     }
+    }
+   },
+   "15m": {
+    "published": {
+     "calls": 12,
+     "open": 1,
+     "long": 0,
+     "short": 12,
+     "n": 11,
+     "win_rate": 0.545,
+     "avg_r": 0.0868,
+     "total_r": 0.95
+    },
+    "held_back_by_filter": {
+     "AGAINST BIGGER TREND": {
+      "held_back": 12,
+      "n": 7,
+      "win_rate": 0.429,
+      "avg_r": -0.3318,
+      "total_r": -2.32
+     },
+     "GRADE A ONLY": {
+      "held_back": 212,
+      "n": 162,
+      "win_rate": 0.593,
+      "avg_r": 0.0859,
+      "total_r": 13.92
+     },
+     "LIQUIDITY SWEEP": {
+      "held_back": 3,
+      "n": 3,
+      "win_rate": 0.333,
+      "avg_r": -0.3931,
+      "total_r": -1.18
+     },
+     "PORTFOLIO LIMIT": {
+      "held_back": 1,
+      "n": 1,
+      "win_rate": 1.0,
+      "avg_r": 1.4195,
+      "total_r": 1.42
+     },
+     "STOP TOO WIDE": {
+      "held_back": 1,
+      "n": 1,
+      "win_rate": 0.0,
+      "avg_r": -1.0257,
+      "total_r": -1.03
+     },
+     "TARGET TOO SMALL FOR COSTS": {
+      "held_back": 9,
+      "n": 6,
+      "win_rate": 0.5,
+      "avg_r": -0.1618,
+      "total_r": -0.97
+     },
+     "VOLUME WALL AHEAD": {
+      "held_back": 29,
+      "n": 25,
+      "win_rate": 0.4,
+      "avg_r": -0.2437,
+      "total_r": -6.09
+     }
+    }
+   },
+   "1d": {
+    "published": {
+     "calls": 0,
+     "open": 0,
+     "long": 0,
+     "short": 0,
+     "n": 0
+    },
+    "held_back_by_filter": {
+     "FILTERED": {
+      "held_back": 3,
+      "n": 0
+     },
+     "GRADE A ONLY": {
+      "held_back": 9,
+      "n": 1,
+      "win_rate": 0.0,
+      "avg_r": -1.0147,
+      "total_r": -1.01
+     },
+     "LIQUIDITY SWEEP": {
+      "held_back": 1,
+      "n": 0
+     },
+     "VOLUME WALL AHEAD": {
+      "held_back": 1,
+      "n": 0
+     }
+    }
+   },
+   "1h": {
+    "published": {
+     "calls": 7,
+     "open": 2,
+     "long": 0,
+     "short": 7,
+     "n": 5,
+     "win_rate": 0.8,
+     "avg_r": 0.6058,
+     "total_r": 3.03
+    },
+    "held_back_by_filter": {
+     "AGAINST BIGGER TREND": {
+      "held_back": 3,
+      "n": 3,
+      "win_rate": 0.667,
+      "avg_r": -0.0126,
+      "total_r": -0.04
+     },
+     "FILTERED": {
+      "held_back": 8,
+      "n": 6,
+      "win_rate": 0.5,
+      "avg_r": -0.1044,
+      "total_r": -0.63
+     },
+     "GRADE A ONLY": {
+      "held_back": 62,
+      "n": 45,
+      "win_rate": 0.422,
+      "avg_r": -0.2256,
+      "total_r": -10.15
+     },
+     "STOP TOO TIGHT FOR FEES": {
+      "held_back": 5,
+      "n": 5,
+      "win_rate": 0.8,
+      "avg_r": 0.8912,
+      "total_r": 4.46
+     },
+     "TARGET TOO SMALL FOR COSTS": {
+      "held_back": 5,
+      "n": 5,
+      "win_rate": 0.2,
+      "avg_r": -0.8386,
+      "total_r": -4.19
+     },
+     "VOLUME WALL AHEAD": {
+      "held_back": 9,
+      "n": 7,
+      "win_rate": 0.143,
+      "avg_r": -0.8257,
+      "total_r": -5.78
+     }
+    }
+   },
+   "3d": {
+    "published": {
+     "calls": 1,
+     "open": 0,
+     "long": 0,
+     "short": 1,
+     "n": 1,
+     "win_rate": 1.0,
+     "avg_r": 0.0399,
+     "total_r": 0.04
+    },
+    "held_back_by_filter": {
+     "LIQUIDITY SWEEP": {
+      "held_back": 1,
+      "n": 0
+     }
+    }
+   },
+   "4h": {
+    "published": {
+     "calls": 6,
+     "open": 3,
+     "long": 1,
+     "short": 5,
+     "n": 3,
+     "win_rate": 0.667,
+     "avg_r": -0.1088,
+     "total_r": -0.33
+    },
+    "held_back_by_filter": {
+     "AGAINST BIGGER TREND": {
+      "held_back": 4,
+      "n": 2,
+      "win_rate": 0.0,
+      "avg_r": -1.1268,
+      "total_r": -2.25
+     },
+     "BTC SHOCK": {
+      "held_back": 5,
+      "n": 0
+     },
+     "FILTERED": {
+      "held_back": 2,
+      "n": 1,
+      "win_rate": 1.0,
+      "avg_r": 1.4067,
+      "total_r": 1.41
+     },
+     "LIQUIDITY SWEEP": {
+      "held_back": 3,
+      "n": 1,
+      "win_rate": 0.0,
+      "avg_r": -1.0125,
+      "total_r": -1.01
+     },
+     "PORTFOLIO LIMIT": {
+      "held_back": 10,
+      "n": 5,
+      "win_rate": 1.0,
+      "avg_r": 0.8572,
+      "total_r": 4.29
+     },
+     "VOLUME WALL AHEAD": {
+      "held_back": 6,
+      "n": 4,
+      "win_rate": 0.5,
+      "avg_r": -0.2918,
+      "total_r": -1.17
+     }
+    }
+   }
+  },
+  "all_published": {
+   "calls": 40,
+   "n": 31,
+   "win_rate": 0.774,
+   "avg_r": 0.1535,
+   "total_r": 4.76
+  }
+ },
+ "last_7_days": {
+  "by_tf": {
+   "12h": {
+    "published": {
+     "calls": 8,
+     "open": 3,
+     "long": 0,
+     "short": 8,
+     "n": 5,
+     "win_rate": 1.0,
+     "avg_r": 0.1338,
+     "total_r": 0.67
+    },
+    "held_back_by_filter": {
+     "AGAINST BIGGER TREND": {
+      "held_back": 2,
+      "n": 0
+     },
+     "BTC SHOCK": {
+      "held_back": 6,
+      "n": 0
+     },
+     "LIQUIDITY SWEEP": {
+      "held_back": 2,
+      "n": 0
+     },
+     "PORTFOLIO LIMIT": {
+      "held_back": 9,
+      "n": 0
+     }
+    }
+   },
+   "15m": {
+    "published": {
+     "calls": 8,
+     "open": 1,
+     "long": 0,
+     "short": 8,
+     "n": 7,
+     "win_rate": 0.429,
+     "avg_r": -0.1527,
+     "total_r": -1.07
+    },
+    "held_back_by_filter": {
+     "AGAINST BIGGER TREND": {
+      "held_back": 11,
+      "n": 6,
+      "win_rate": 0.333,
+      "avg_r": -0.5306,
+      "total_r": -3.18
+     },
+     "GRADE A ONLY": {
+      "held_back": 175,
+      "n": 125,
+      "win_rate": 0.48,
+      "avg_r": -0.171,
+      "total_r": -21.37
+     },
+     "LIQUIDITY SWEEP": {
+      "held_back": 2,
+      "n": 2,
+      "win_rate": 0.0,
+      "avg_r": -1.0862,
+      "total_r": -2.17
+     },
+     "PORTFOLIO LIMIT": {
+      "held_back": 1,
+      "n": 1,
+      "win_rate": 1.0,
+      "avg_r": 1.4195,
+      "total_r": 1.42
+     },
+     "TARGET TOO SMALL FOR COSTS": {
+      "held_back": 9,
+      "n": 6,
+      "win_rate": 0.5,
+      "avg_r": -0.1618,
+      "total_r": -0.97
+     },
+     "VOLUME WALL AHEAD": {
+      "held_back": 23,
+      "n": 19,
+      "win_rate": 0.211,
+      "avg_r": -0.6598,
+      "total_r": -12.54
+     }
+    }
+   },
+   "1d": {
+    "published": {
+     "calls": 0,
+     "open": 0,
+     "long": 0,
+     "short": 0,
+     "n": 0
+    },
+    "held_back_by_filter": {
+     "GRADE A ONLY": {
+      "held_back": 6,
+      "n": 0
+     }
+    }
+   },
+   "1h": {
+    "published": {
+     "calls": 5,
+     "open": 2,
+     "long": 0,
+     "short": 5,
+     "n": 3,
+     "win_rate": 0.667,
+     "avg_r": 0.4256,
+     "total_r": 1.28
+    },
+    "held_back_by_filter": {
+     "AGAINST BIGGER TREND": {
+      "held_back": 3,
+      "n": 3,
+      "win_rate": 0.667,
+      "avg_r": -0.0126,
+      "total_r": -0.04
+     },
+     "FILTERED": {
+      "held_back": 2,
+      "n": 1,
+      "win_rate": 0.0,
+      "avg_r": -1.0636,
+      "total_r": -1.06
+     },
+     "GRADE A ONLY": {
+      "held_back": 51,
+      "n": 34,
+      "win_rate": 0.324,
+      "avg_r": -0.3894,
+      "total_r": -13.24
+     },
+     "STOP TOO TIGHT FOR FEES": {
+      "held_back": 5,
+      "n": 5,
+      "win_rate": 0.8,
+      "avg_r": 0.8912,
+      "total_r": 4.46
+     },
+     "TARGET TOO SMALL FOR COSTS": {
+      "held_back": 5,
+      "n": 5,
+      "win_rate": 0.2,
+      "avg_r": -0.8386,
+      "total_r": -4.19
+     },
+     "VOLUME WALL AHEAD": {
+      "held_back": 9,
+      "n": 7,
+      "win_rate": 0.143,
+      "avg_r": -0.8257,
+      "total_r": -5.78
+     }
+    }
+   },
+   "4h": {
+    "published": {
+     "calls": 6,
+     "open": 3,
+     "long": 1,
+     "short": 5,
+     "n": 3,
+     "win_rate": 0.667,
+     "avg_r": -0.1088,
+     "total_r": -0.33
+    },
+    "held_back_by_filter": {
+     "AGAINST BIGGER TREND": {
+      "held_back": 3,
+      "n": 2,
+      "win_rate": 0.0,
+      "avg_r": -1.1268,
+      "total_r": -2.25
+     },
+     "BTC SHOCK": {
+      "held_back": 5,
+      "n": 0
+     },
+     "FILTERED": {
+      "held_back": 1,
+      "n": 0
+     },
+     "LIQUIDITY SWEEP": {
+      "held_back": 2,
+      "n": 0
+     },
+     "PORTFOLIO LIMIT": {
+      "held_back": 10,
+      "n": 5,
+      "win_rate": 1.0,
+      "avg_r": 0.8572,
+      "total_r": 4.29
+     },
+     "VOLUME WALL AHEAD": {
+      "held_back": 6,
+      "n": 4,
+      "win_rate": 0.5,
+      "avg_r": -0.2918,
+      "total_r": -1.17
+     }
+    }
+   }
+  },
+  "all_published": {
+   "calls": 27,
+   "n": 18,
+   "win_rate": 0.667,
+   "avg_r": 0.0306,
+   "total_r": 0.55
+  }
+ },
+ "bots_since_record_start": {
+  "futures-signal-ab-12h": {
+   "trades": 7,
+   "won": 7,
+   "pnl": 211.49,
+   "avg_r": 0.114
+  },
+  "futures-signal-ab-15m": {
+   "trades": 10,
+   "won": 5,
+   "pnl": 224.67,
+   "avg_r": 0.073
+  },
+  "futures-signal-ab-1h": {
+   "trades": 5,
+   "won": 4,
+   "pnl": 3178.82,
+   "avg_r": 0.581
+  },
+  "futures-signal-ab-3d": {
+   "trades": 1,
+   "won": 1,
+   "pnl": 14.73,
+   "avg_r": 0.041
+  },
+  "futures-signal-ab-4h": {
+   "trades": 2,
+   "won": 2,
+   "pnl": 177.63,
+   "avg_r": 0.37
+  },
+  "futures-test-tp08-15m": {
+   "trades": 10,
+   "won": 5,
+   "pnl": -337.21,
+   "avg_r": -0.039
+  }
+ },
+ "bots_last_7_days": {
+  "futures-signal-ab-12h": {
+   "trades": 4,
+   "won": 4,
+   "pnl": 199.67,
+   "avg_r": 0.168
+  },
+  "futures-signal-ab-15m": {
+   "trades": 7,
+   "won": 4,
+   "pnl": 237.95,
+   "avg_r": 0.116
+  },
+  "futures-signal-ab-1h": {
+   "trades": 5,
+   "won": 4,
+   "pnl": 3178.82,
+   "avg_r": 0.581
+  },
+  "futures-signal-ab-3d": {
+   "trades": 1,
+   "won": 1,
+   "pnl": 14.73,
+   "avg_r": 0.041
+  },
+  "futures-signal-ab-4h": {
+   "trades": 2,
+   "won": 2,
+   "pnl": 177.63,
+   "avg_r": 0.37
+  },
+  "futures-test-tp08-15m": {
+   "trades": 6,
+   "won": 3,
+   "pnl": -413.82,
+   "avg_r": -0.165
+  }
+ },
+ "filter_off_revoked_15m": null
+}
