@@ -461,10 +461,11 @@ async function main() {
     await assertFails(job("stand_start", { uid: "m1", amount: 100 }, "admin@example.com"));
     await assertFails(job("laststand_start", { uid: "m1", amount: 100 }));
     await assertFails(job("backtest", { uid: "m1" }));
-    await assertSucceeds(readView(db, "stand_u_m1"));
-    await assertFails(readView(db, "stand_u_m2"));
-    await assertSucceeds(readView(admin(), "stand_u_m2"));
-    await assertFails(readView(env.unauthenticatedContext().firestore() as unknown as Firestore, "stand_u_m1"));
+    const { getDoc } = await import("firebase/firestore");
+    await assertSucceeds(getDoc(doc(db, "views", "stand_u_m1")));
+    await assertFails(getDoc(doc(db, "views", "stand_u_m2")));
+    await assertSucceeds(getDoc(doc(admin(), "views", "stand_u_m2")));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore() as unknown as Firestore, "views", "stand_u_m1")));
   });
   await test("jobs create: test_push to another uid is denied", async () => {
     await seed(member);
