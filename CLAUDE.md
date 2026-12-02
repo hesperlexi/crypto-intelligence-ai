@@ -1912,3 +1912,8 @@ held-back calls from 26 Nov on to pick rules (holdout).
   admin -> `/rich`, members only while `config/hesper.visibility` is members, else `/paper`; rules unchanged);
   `hubs.ts` Trade tab `also: ["/challenge"]`. STILL TO DO: the same card / list on Signals, Demo bots, practice
   positions and the Results list; then Stage 4 tests and Stage 5 consistency pass.
+- **Members' own Last Stand (owner decisions, 2 Dec 2026; NOT built yet):** each member may run a personal Last Stand
+  challenge with virtual money (Last Stand rules only - no "steady" mode; label clearly: virtual, most runs end in
+  liquidation), build AFTER the Stage 3 cards are finished, on the auto-trade path (own challenge balance beside the practice
+  account, one run per member, daily start limit; never one engine copy of `LastStand` per member - round time / free-plan
+  writes). Personal runs appear on the Community leaderboard by username only. Uses `TradeCard` / `TradeList`.
