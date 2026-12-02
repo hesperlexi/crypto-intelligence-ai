@@ -53,6 +53,9 @@ def _tfs(name: str, default: str) -> tuple[str, ...]:
 
 PAUSED_TFS = _tfs("PAUSED_TFS", "")      # v2.10 (1 Nov 2026): 1d / 3d moved to demo-only
 # v2.11 (2 Nov 2026): 15m public, grade A only; v2.12 (2 Nov 2026): 1d / 3d public too, grade A only
+# Stage 4 follow-up (owner, 2 Dec 2026, option 3): grade-B SHORT calls on these timeframes stay off the public list and
+# the record (grade A only), but a labelled test bot may take them with virtual money (analysis `test`, bots `test_only`)
+TEST_B_SHORT_TFS = _tfs("TEST_B_SHORT_TFS", "15m,1h")
 A_ONLY_TFS = _tfs("A_ONLY_TFS", "15m,1h,1d,3d")   # v2.42: 15m back to grade A only (owner, 16 Nov 2026)
 # demo-only timeframes: the public decision is NO TRADE ("DEMO BOTS ONLY"); the call the demo bots may take is in `demo`
 DEMO_ONLY_TFS = _tfs("DEMO_ONLY_TFS", "1d")    # v2.64 (21 Nov 2026): 1d demo-only again (replay −0.10 to −0.15R in every cap variant; weak models)
@@ -178,7 +181,7 @@ def filter_off(rt: Any, timeframe: str, any_tf: bool = False) -> bool:
     return True
 
 # fields kept inside the engine only (bots read them from analyze() directly); stripped from published views
-PRIVATE_FIELDS = ("demo", "risk_shadow", "filter_bypassed", "filter_shadow", "runner_shadow")   # v2.65: shadow fields stay engine-side
+PRIVATE_FIELDS = ("demo", "test", "risk_shadow", "filter_bypassed", "filter_shadow", "runner_shadow")   # v2.65: shadow fields stay engine-side
 
 
 def watch_gate(symbol: str, decision: str, grade: str | None) -> tuple[dict[str, Any] | None, tuple[str, str | None, str]]:
@@ -690,7 +693,10 @@ def analyze(rt: Runtime, symbol: str, timeframe: str = "4h", as_of: int | None =
         why = (f"{timeframe.upper()} trade calls are paused: on past calls they lost money after costs. "
                "The chart and forecast stay available")
         flags.append("TIMEFRAME PAUSED")
+    test_b = None
     if decision in TRADE_DECISIONS and timeframe in A_ONLY_TFS and grade != "A" and live and bundle is None and as_of is None:
+        if decision == "SELL" and grade == "B" and timeframe in TEST_B_SHORT_TFS:
+            test_b = decision                  # still NOT public / recorded; the test bot may take it (see `test` below)
         decision, grade = "NO TRADE", None
         why = f"{timeframe.upper()} trade calls are grade A only; this setup is grade B"
         flags.append("GRADE A ONLY")
@@ -824,6 +830,8 @@ def analyze(rt: Runtime, symbol: str, timeframe: str = "4h", as_of: int | None =
         decision, grade = "NO TRADE", None
         why = f"{timeframe.upper()} calls go to the demo bots only while they are tested"
         flags.append("DEMO BOTS ONLY")
+    # Stage 4 test bots (never changes the public decision, the flags or the record)
+    test = test_offer(rt, symbol, timeframe, test_b, stale, news_risk, news_down, safety_state)
     if decision == "NO TRADE":
         flags.append("NO TRADE")
 
@@ -848,7 +856,7 @@ def analyze(rt: Runtime, symbol: str, timeframe: str = "4h", as_of: int | None =
         "runner_shadow": runner_shadow if decision in TRADE_DECISIONS else None,
         "risk_shadow": risk_check,
         "safety": safety_state,
-        "grade": grade, "demo": demo, "watch": watch, "decision_basis": basis, "direction_view": dv, "news_risk": news_risk,
+        "grade": grade, "demo": demo, "test": test, "watch": watch, "decision_basis": basis, "direction_view": dv, "news_risk": news_risk,
         "filter_score": filter_score, "filter_threshold": (tf_view or {}).get("threshold"), "filter2": filter2,
         "series_policy": spol if (spol.get("blocked") or spol.get("conf_b") is not None) else None,
         "confidence": confidence, "confidence_detail": conf_detail,
@@ -1001,6 +1009,28 @@ def portfolio_gate(rt: Any, symbol: str, timeframe: str, decision: str, grade: s
         decision, grade, why = "NO TRADE", None, g["reason"]
         flags.append(g.get("flag") or PR.FLAG)
     return decision, grade, why
+
+
+def test_offer(rt: Any, symbol: str, timeframe: str, held: str | None, stale: bool, news_risk: Any, news_down: Any,
+               safety_state: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Stage 4 follow-up (owner, 2 Dec 2026): a grade-B short held back by "grade A only" (`held` = its decision) is
+    offered to the test bots only when every later check a public call must pass would have let it through: fresh data,
+    no news pause, safety switch readable and not paused, no opposite call running on a one-call timeframe, then the
+    entry guards (liquidity sweep, BTC shock, capital protection). Any error = no offer."""
+    if not held or stale or news_risk or news_down:
+        return None
+    if safety_state and (safety_state.get("paused") or safety_state.get("error")):
+        return None
+    try:
+        if timeframe in ONE_CALL_TFS:
+            other = rt.db.one("SELECT side FROM signals WHERE symbol = ? AND timeframe = ? AND status = 'OPEN' AND side != 0 "
+                              "ORDER BY created_at DESC LIMIT 1", (symbol, timeframe))
+            if other and int(other["side"]) > 0:
+                return None
+        d2, _, _ = entry_guards(rt, symbol, timeframe, held, "B", None, [], _risk_shadow(rt, symbol, timeframe))
+        return {"decision": d2, "grade": "B", "kind": "b_short"} if d2 in TRADE_DECISIONS else None
+    except Exception:
+        return None
 
 
 def entry_guards(rt: Any, symbol: str, timeframe: str, decision: str, grade: str | None, why: str | None,

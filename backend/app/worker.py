@@ -192,7 +192,7 @@ def _policy_bot(b: dict[str, Any]) -> dict[str, Any]:
     if b.get("mode") == "decision" and tf in ("15m", "1h", "4h"):
         b = {**b, "max_hold_bars": _HOLD[tf]}
     # v2.40: 15m signals are public for grades A+B, but the 15m bot stays grade A (owner unchanged)
-    if b.get("mode") == "decision" and (tf in A_ONLY_TFS or tf == "15m"):
+    if b.get("mode") == "decision" and (tf in A_ONLY_TFS or tf == "15m") and not b.get("test_only"):
         b = {**b, "grades": "A", "name": str(b.get("name") or "").replace("grades A+B", "grade A")}
     return b
 
@@ -429,7 +429,7 @@ MIGRATION_FLAGS = (
     "public_1d3d_v212", "reset_v1_done", "bots_lev20_v23", "reset_15m_v23", "members_practice_v23", "reset_15m_v23b",
     "bots_spotcap_v23", "bots_cleanup_v22", "fresh_start_v2", "tracking_be_v23b", "scalping_since_nov1",
     "scalp_backfill_v1", "honest_record_v213", "fresh_restart_v214", "fresh_restart_v218",
-    "coins_growth_v216", "test_tp08_v240", "exclude_15m_b_v242", "mstr_v249", "anthropic_v265", "silver_v269", "mexc_clean_v269",
+    "coins_growth_v216", "test_tp08_v240", "test_b_short_v32", "exclude_15m_b_v242", "mstr_v249", "anthropic_v265", "silver_v269", "mexc_clean_v269",
     "fresh_restart_v3", "restore_hesper_v3", "auto_limits_10_v31", "remove_xmr_v31", "bots_unrecorded_v31", "bots_unrecorded_trades_v31", "remove_anthropic_25nov_v31", "remove_paxg_bot_24nov_v31", "remove_waiting_ena_26nov_v31",
 )
 MIGRATIONS_DOC = "admin/migrations"
@@ -920,6 +920,16 @@ def sync_config(rt: Runtime, sink: BaseSink) -> dict[str, Any]:
                 sink.set("config/bots", {**doc, "bots": doc["bots"] + [nb], "updated_at": now_ms()})
                 notes["test_tp08_v240"] = [nb["id"]]
         rt.db.set_setting("test_tp08_v240", True)
+    # Stage 4 follow-up (owner, 2 Dec 2026, option 3): add the grade-B short test bots once (removing one later sticks)
+    if not rt.db.get_setting("test_b_short_v32", False) and os.environ.get("TEST_BOT_B_SHORT", "1") != "0":
+        from .services.bots import TEST_B_SHORT_BOTS
+        doc = sink.get("config/bots") or {}
+        if isinstance(doc.get("bots"), list):
+            add = [dict(b) for b in TEST_B_SHORT_BOTS if not any(x.get("id") == b["id"] for x in doc["bots"])]
+            if add:
+                sink.set("config/bots", {**doc, "bots": doc["bots"] + add, "updated_at": now_ms()})
+                notes["test_b_short_v32"] = [b["id"] for b in add]
+        rt.db.set_setting("test_b_short_v32", True)
     # v2.14 fresh restart (owner decision, 3 Nov 2026: "delete permanently", wins and losses alike): the record, bot
     # books, Hesper and their side tables are deleted and restart now (app/fresh_restart_v214.py). It also replaces the
     # v2.13 honest-record restart (flag honest_record_v213 is set by it, so the record restarts once, not twice).

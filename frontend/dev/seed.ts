@@ -640,6 +640,12 @@ function botsView() {
       stats: { trades, return_pct: ret, equity: eq, benchmark_return_pct: 0.8, open_positions: open, win_rate: trades ? 0.56 : null, profit_factor: 1.2, max_drawdown_pct: -1.4, fees_paid: trades * 3.1, funding_paid: trades * 0.4, liquidations: 0, by_exit: {} },
       trades: [], equity_curve: Array.from({ length: 40 }, (_, k) => ({ ts: NOW - (30 - k * 0.75) * H, equity: start * (1 + (ret / 100) * (k / 39) + Math.sin(k * 0.7 + ret) * 0.004), benchmark: start * (1 + 0.008 * k / 39) })) };
   });
+  // Stage 4 test bot (grade-B shorts): the 1h bot's shape with its own id, name and the test mark
+  const tb = JSON.parse(JSON.stringify(bots[1]));
+  tb.config = { ...tb.config, id: "futures-test-bshort-1h", name: "Test bot 1H · grade-B shorts", grades: "B", test_only: true, demo_only: true };
+  tb.positions = tb.positions.map((p: any) => ({ ...p, id: `tb-${p.id}`, side: -1, entry: p.entry, stop0: p.entry * 1.018, stop: p.entry * 1.018,
+    targets: [p.entry * 0.982, p.entry * 0.971, p.entry * 0.957], tp_hit: 0, liq: p.entry * 1.07, realized: -0.6, info: { ...p.info, grade: "B" } }));
+  bots.push(tb);
   const funding = Object.fromEntries(COINS.slice(0, 8).map(([s], i) => [s, { rate: 0.0001 * (1 + (i % 3)), source: "OKX" }]));
   return { bots, defaults: [], path_timeframe: "15m", funding, generated_at: NOW - 3 * 60_000 };
 }

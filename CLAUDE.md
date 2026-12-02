@@ -1958,3 +1958,16 @@ held-back calls from 26 Nov on to pick rules (holdout).
   Already measured forward without any switch: grade-B calls ("GRADE A ONLY") and quota-blocked calls ("PORTFOLIO LIMIT")
   are followed in `rejected_signals`; candidates to register for the forward-holdout confirmation (300 closed, ~mid-March
   2027): grade-B shorts 1h, grade-B shorts 15m, quota 4 / 5, the LightGBM filter (needs a shadow score on live calls first).
+- **Grade-B short TEST BOTS (owner, 2 Dec 2026, "go for 3" = demo bot only, after the Stage 4 study; built on branch
+  `stage4-tests`, live only after the owner's "go live"):** the public list and
+  the record stay grade A only on 15m / 1h. `analysis.TEST_B_SHORT_TFS` (env, default "15m,1h"; "" = off): a grade-B SELL
+  held back by "GRADE A ONLY" (decision, flags and `rejected_signals` logging unchanged) is offered as private analysis
+  field `test` {decision, grade B, kind b_short} only when `analysis.test_offer` says every later public check would pass
+  (fresh data, no news pause, safety switch readable / not paused, no opposite call running on 15m, entry guards: sweep,
+  BTC shock, capital protection; the record's portfolio quota is NOT applied - the bot has its own book limits).
+  Bots `bots.TEST_B_SHORT_BOTS` = `futures-test-bshort-1h` / `-15m` ("Test bot 1H / 15M · grade-B shorts", grades "B",
+  `test_only` + `demo_only` (own plan, no record mirror), 20x safe leverage, signal-bot exits, 200 / 250 candles), added
+  once (flag `test_b_short_v32` in MIGRATION_FLAGS; env `TEST_BOT_B_SHORT=0` skips, tests/conftest does; removing one
+  sticks). `bots.demo_view`: a `test_only` bot sees ONLY the test call (never a public or demo call); `_policy_bot` leaves
+  its grades. Demo bots page: badge "Test · not in our results". Never in the record, Results, Telegram, auto-trade,
+  Hesper / Last Stand. Compare with the 1h / 15m signal bots when the forward holdout unlocks. Tests `tests/test_b_short_bots.py`.
