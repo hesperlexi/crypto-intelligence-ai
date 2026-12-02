@@ -1941,7 +1941,7 @@ held-back calls from 26 Nov on to pick rules (holdout).
   `views/leaderboard.stand` (usernames only, best balance multiple). Pushes open / close / run end (url `/laststand`).
   UI: `pages/MyStand.tsx` (route `/laststand`, Trade tab), `HesperEntry.MyStandEntry` card on Trade,
   `Leaderboard.StandBoard`. Tests `tests/test_mystand.py`, rules test "my last stand: ...". Seed `myStand()`.
-- **Stage 4 study done 2 Dec 2026 (branch `stage4-tests`, NOT on main; research only, nothing live changed):**
+- **Stage 4 study done 2 Dec 2026 (branch `stage4-tests`; research only, no rule changed):**
   `python -m app.research_stage4` (`research_stage4.py`, workflow `research-stage4.yml`, `research-results/results/stage4-latest.json`,
   tests `tests/test_research_stage4.py`). 1001 unseen calls before guards; baseline = today's pipeline (grade rules, bigger
   trend, volume wall, sweep 6 h, BTC shock 12h z1.5 6h, drift + volatility, quota 3 per timeframe and side COUNTED IN CALLS -
@@ -1958,8 +1958,8 @@ held-back calls from 26 Nov on to pick rules (holdout).
   Already measured forward without any switch: grade-B calls ("GRADE A ONLY") and quota-blocked calls ("PORTFOLIO LIMIT")
   are followed in `rejected_signals`; candidates to register for the forward-holdout confirmation (300 closed, ~mid-March
   2027): grade-B shorts 1h, grade-B shorts 15m, quota 4 / 5, the LightGBM filter (needs a shadow score on live calls first).
-- **Grade-B short TEST BOTS (owner, 2 Dec 2026, "go for 3" = demo bot only, after the Stage 4 study; built on branch
-  `stage4-tests`, live only after the owner's "go live"):** the public list and
+- **Grade-B short TEST BOTS (owner, 2 Dec 2026, "go for 3" = demo bot only, after the Stage 4 study; branch
+  `stage4-tests`; live 2 Dec 2026, owner "go live"):** the public list and
   the record stay grade A only on 15m / 1h. `analysis.TEST_B_SHORT_TFS` (env, default "15m,1h"; "" = off): a grade-B SELL
   held back by "GRADE A ONLY" (decision, flags and `rejected_signals` logging unchanged) is offered as private analysis
   field `test` {decision, grade B, kind b_short} only when `analysis.test_offer` says every later public check would pass
@@ -1971,7 +1971,7 @@ held-back calls from 26 Nov on to pick rules (holdout).
   sticks). `bots.demo_view`: a `test_only` bot sees ONLY the test call (never a public or demo call); `_policy_bot` leaves
   its grades. Demo bots page: badge "Test · not in our results". Never in the record, Results, Telegram, auto-trade,
   Hesper / Last Stand. Compare with the 1h / 15m signal bots when the forward holdout unlocks. Tests `tests/test_b_short_bots.py`.
-- **Stage 5 first pass (2 Dec 2026, branch `stage4-tests`, with the test bots; live only after "go live"):** scan of 35
+- **Stage 5 first pass (live 2 Dec 2026, branch `stage4-tests`, with the test bots):** scan of 35
   pages x 3 widths (1440 / 390 / 320, member + admin preview; scratch `scan.cjs`): no sideways scroll, no page errors, no
   empty pages, no "undefined / NaN" text. Wording made one: "Realised / Unrealised P&L" (Trade assets said Realized),
   "ROI" (Trade positions said ROE), "P&L" (not P/L), "Stop-loss" / "Take-profit" (Backtest, Auto-trade). Left as is on
