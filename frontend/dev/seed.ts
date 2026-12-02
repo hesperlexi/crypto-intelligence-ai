@@ -600,6 +600,7 @@ export function seed(): Record<string, any> {
     "views/model_registry": v(modelRegistry()),
     "views/perf_lab": v(perfLab()),
     ...leaderboard(),
+    "views/stand_u_u_member": v(myStand()),
     "config/hesper": { visibility: "members", updated_at: Date.now(), by: "owner" },   // preview: members see the challenge tab
     "users/u_member_self": undefined,
     ...users(),
@@ -860,6 +861,32 @@ function laststand() {
   };
 }
 
+/** Members' own Last Stand: views/stand_u_<uid> (backend services/mystand.member_view). Sample run from $100. */
+function myStand(): any {
+  const ls = laststand();
+  const k = 10;                                           // the sample Last Stand started from $10; this one from $100
+  const sc = (x: number | null) => (x == null ? x : x * k);
+  const runs = ls.runs.map((r: any) => ({ ...r, start_balance: r.start_balance * (r.run === 2 ? 4 : k), end_balance: sc(r.end_balance), peak: r.peak * (r.run === 2 ? 4 : k),
+    reason: r.run === 2 ? "stopped" : r.reason, result: r.run === 2 ? "STOPPED" : r.result }));
+  const trades = ls.trades.map((t: any) => ({ ...t, margin: t.margin * k, pnl: t.pnl * k, balance_before: t.balance_before * k, balance_after: t.balance_after * k,
+    exit_reason: t.exit_reason === "closed by admin" ? "closed by you" : t.exit_reason }));
+  const o = ls.current.open, cash = ls.current.cash * k + o.margin * k * 0.55;
+  const mk = (id: string, symbol: string, side: number, tf: string, share: number, hit: number) => {
+    const px = PRICES[symbol].p, entry = px * (1 - side * 0.006), lev = symbol.startsWith("ETH") ? 25 : 38, margin = o.margin * k * share, qty = margin * lev / entry;
+    const tg = [1, 1.6, 2.4].map((r) => entry * (1 + side * 0.012 * r));
+    return { id, symbol, timeframe: tf, side, entry, lev, qty, qty_open: hit ? qty / 2 : qty, margin, stop: hit ? entry : entry * (1 - side * 0.012), stop0: entry * (1 - side * 0.012),
+      targets: tg, tp_hit: hit, liq: entry * (1 - side * (1 / lev - 0.004)), realized: hit ? qty / 2 * Math.abs(tg[0] - entry) - margin * 0.02 : -margin * 0.02, funding: 0, fees: margin * 0.02,
+      opened_at: NOW - (hit ? 7 : 2) * H, grade: "A", horizon_bars: tf === "15m" ? 250 : 200, run_target: null, balance_before: cash, published_at: NOW - (hit ? 7 : 2) * H - 4 * 60_000 };
+  };
+  return {
+    generated_at: NOW, last: null, starts: [NOW - 5 * H], runs, trades,
+    warning: "Virtual money. Last Stand is all-or-nothing by design: most runs end in liquidation. Not a trading plan.",
+    rules: { slots: 5, risk_pct: 15, max_leverage: 50, pause_after: 2, pause_h: 4, min_start: 5, max_start: 100000, starts_per_day: 3, min_balance: 1 },
+    current: { run: 3, started_at: ls.current.started_at, start: 100, cash, goal: 1000, peak: ls.current.peak * k, trades: ls.current.trades, wins: ls.current.wins, pause_until: 0, liquidations: 0,
+      positions: [mk("ms1", "ETH/USDT", 1, "1h", 0.25, 1), mk("ms2", "SOL/USDT", -1, "15m", 0.2, 0)] },
+  };
+}
+
 /** v2.16 practice leaderboard: views/leaderboard (members), admin/leaderboard (admin JSON), owner/leaderboard (prizes). */
 function leaderboard(): Record<string, any> {
   const d = new Date(NOW + 4 * H);                 // Dubai month
@@ -878,7 +905,9 @@ function leaderboard(): Record<string, any> {
   return {
     "views/leaderboard": v({ month, label: label(month), since: NOW - 3 * D, generated_at: NOW - 20 * 60_000, min_trades: 5,
       rules: "Virtual money. Ranked by % return after deposits. Min 5 closed trades.", every_s: 3600, rows, ranked: rows.length, taking_part: 14,
-      last_winner: { month: prev, label: label(prev), winners: [{ username: "sara_k", return_pct: 27.4, trades: 12 }] }, badges: { sara_k: [prev] } }),
+      last_winner: { month: prev, label: label(prev), winners: [{ username: "sara_k", return_pct: 27.4, trades: 12 }] }, badges: { sara_k: [prev] },
+      stand: { taking_part: 4, note: "", rows: [{ rank: 1, username: "kenji_w", best_x: 6.42, runs: 4, failed: 3, running: true, trades: 19 }, { rank: 2, username: "sara_k", best_x: 3.71, runs: 3, failed: 1, running: true, trades: 12 },
+        { rank: 3, username: "mrossi", best_x: 1.48, runs: 2, failed: 2, running: false, trades: 7 }, { rank: 4, username: "aisha.r", best_x: 1.0, runs: 1, failed: 1, running: false, trades: 2 }] } }),
     "admin/leaderboard": { json: JSON.stringify({ month, label: label(month), generated_at: NOW - 20 * 60_000, min_trades: 5, rows: adminRows, winners, excluded: [] }), updated_at: NOW },
     "owner/leaderboard": { awarded: {}, excluded: [] },
   };

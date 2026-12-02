@@ -48,6 +48,26 @@ export default function HesperEntry() {
   );
 }
 
+/** Members' own Last Stand (2 Dec 2026): every active member and the admin may run one; entry card on the Trade page. */
+export function MyStandEntry() {
+  const q = useApi<any>("/stand");
+  const cur = q.data?.current, runs: any[] = q.data?.runs ?? [];
+  return (
+    <section className="hx-entry" aria-label="My Last Stand">
+      <div>
+        <h3>My Last Stand</h3>
+        <p>Your own all-in challenge run on our grade-A signals. Virtual money.</p>
+      </div>
+      <div className="hx-facts">
+        <span>Status<b>{cur ? `Run #${cur.run} running` : runs.length ? "No run now" : "Not started"}</b></span>
+        {cur && <span>Open trades<b className="num">{cur.positions?.length ?? 0}</b></span>}
+        {cur && <span>Closed<b className="num">{cur.trades ?? 0}</b></span>}
+      </div>
+      <Link to="/laststand" className="btn btn-primary">{cur ? "Open my run" : "Start a run"}</Link>
+    </section>
+  );
+}
+
 /** Route guard for /challenge: the admin goes to the admin page, eligible members see the page, everyone else the Trade page. */
 export function ChallengeGate({ children }: { children: ReactNode }) {
   const admin = useIsAdmin();

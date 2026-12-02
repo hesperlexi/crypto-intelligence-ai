@@ -218,7 +218,9 @@ service cloud.firestore {
         || (id == 'alerts' && isAdmin())
         || (id == 'backtests' && isAdmin())
         || (id != 'scalping' && id != 'hesper' && id != 'health_errors' && id != 'health_admin' && id != 'guardian' && id != 'market_turn' && id != 'perf_lab' && id != 'model_registry' && id != 'alerts' && id != 'backtests' && allowed()
-            && (!id.matches('alerts_u_.*') || isAdmin() || id == 'alerts_u_' + me()));
+            && (!id.matches('alerts_u_.*') || isAdmin() || id == 'alerts_u_' + me())
+            // members' own Last Stand (2 Dec 2026): each member's run is private to that member
+            && (!id.matches('stand_u_.*') || isAdmin() || id == 'stand_u_' + me()));
       allow write: if false;
     }
     // coins, bots, settings: everyone signed in may read, only the admin may change
@@ -296,10 +298,11 @@ service cloud.firestore {
         && request.resource.data.status == 'queued'
         && request.resource.data.created_at is number
         && (!('params' in request.resource.data) || (request.resource.data.params is map && request.resource.data.params.size() <= 24))
-        && (isAdmin() || (isMember() && request.resource.data.type in ['test_push']     // v3.7: Backtest / Replay are admin pages since v2.76
-            && (request.resource.data.type != 'test_push'
-                || ('params' in request.resource.data && 'uid' in request.resource.data.params
-                    && request.resource.data.params.uid == me()))));
+        // members' own Last Stand (2 Dec 2026): start / stop / close a trade of their OWN run (params.uid == themselves;
+        // the engine takes the person from the signed email, checks the membership and the daily limits)
+        && (isAdmin() || (isMember() && request.resource.data.type in ['test_push', 'stand_start', 'stand_stop', 'stand_close']     // v3.7: Backtest / Replay are admin pages since v2.76
+            && 'params' in request.resource.data && 'uid' in request.resource.data.params
+            && request.resource.data.params.uid == me()));
       allow update, delete: if false;
     }
     // auto-trading of signals into the member's own paper account: settings by the member, log by the engine

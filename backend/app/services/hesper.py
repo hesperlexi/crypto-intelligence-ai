@@ -100,6 +100,7 @@ class Hesper(BotEngine):
     RISK_PCT = float(os.environ.get("HESPER_RISK_PCT", "10"))
     PAUSE_AFTER = 2
     PAUSE_MS = 4 * 3_600_000
+    BOOK_CHECK = True            # the portfolio risk controller on this book (the members' reference book checks per member)
 
     def __init__(self, rt: Runtime):
         super().__init__(rt)
@@ -354,7 +355,7 @@ class Hesper(BotEngine):
         targets = [float(t) for t in (r.get("tp1"), r.get("tp2"), r.get("tp3")) if t is not None]
         # V3.3 portfolio risk controller on the challenge book (same limits; unreadable book = no new entry)
         from . import portfolio_risk as PR
-        if not PR.book_check(self.rt, state, sym, side).get("allowed", False):
+        if self.BOOK_CHECK and not PR.book_check(self.rt, state, sym, side).get("allowed", False):
             return None
         # the plan must still make sense at the price Hesper can get (the bots' rule)
         if side * (px - stop) <= 0 or side * (targets[0] - px) <= 0:

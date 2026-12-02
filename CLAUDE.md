@@ -1925,3 +1925,19 @@ held-back calls from 26 Nov on to pick rules (holdout).
   (entry, current price, stop, next target, leverage, risk / reward, published, open for); everything else on the card kept.
   Deliberately NOT converted: the Results record list (rows already open `RecordSheet` with the admin controls) and the
   Trade terminal's position rows (they carry the close / TP-SL buttons).
+- **Members' own Last Stand built 2 Dec 2026 (branch `member-stand`, PREVIEW - not live until the owner says "go live"):**
+  `services/mystand.py`. ONE reference book `CallBook(LastStand)` (state `standbook_state`, tables `standbook_runs/_trades`,
+  unlimited slots, sized for a fixed $1M balance, `BOOK_CHECK` False, never rests / ends; `adjust._hesper` and
+  `worker.coin_busy` include it) takes every fresh grade-A call with Last Stand leverage and exits. A member's run is a
+  ledger (`member_stand` state JSON per uid, `member_stand_runs`, `member_stand_trades`): `sync` gives the member a share
+  `k` of each position the book opens while their run is live (5 slots, one per coin, 15 % of the balance at the stop,
+  margin <= free cash, portfolio `book_check` on their own trades, 4 h rest after 2 losses); every later cash flow of the
+  book position x k (`cash_back`). A test proves a member run equals a real Last Stand to 1e-9. Differences on purpose:
+  a pullback call is joined when its limit fills; positions opened before the member's start are never joined; an
+  expired member's run keeps running but takes nothing new. One run at a time, `STARTS_PER_DAY` 3 (UTC), start 5-100,000.
+  Worker step `member_stand` (after `laststand`; `MEMBER_STAND=0` off). Jobs `stand_start` {amount} / `stand_stop` /
+  `stand_close` {id} (rules: members, params.uid == themselves; the engine takes the person from the signed email).
+  View `views/stand_u_<uid>` (private like alerts_u_; written only when changed; not on the edge), board inside
+  `views/leaderboard.stand` (usernames only, best balance multiple). Pushes open / close / run end (url `/laststand`).
+  UI: `pages/MyStand.tsx` (route `/laststand`, Trade tab), `HesperEntry.MyStandEntry` card on Trade,
+  `Leaderboard.StandBoard`. Tests `tests/test_mystand.py`, rules test "my last stand: ...". Seed `myStand()`.

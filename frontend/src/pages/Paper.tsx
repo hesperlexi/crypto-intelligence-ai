@@ -1,4 +1,4 @@
-import HesperEntry from "../components/HesperEntry";
+import HesperEntry, { MyStandEntry } from "../components/HesperEntry";
 import { useState } from "react";
 import { useMarkVisited } from "../components/Premium";
 import { PageHeader } from "../components/kit";
@@ -16,6 +16,7 @@ export default function Paper() {
     <div className="space-y-3">
       <PageHeader title="Trade" sub={<Badge tone="warn">Practice account</Badge>} phoneSub />
       <HesperEntry />
+      <MyStandEntry />
       <TradeTerminal />
     </div>
   );

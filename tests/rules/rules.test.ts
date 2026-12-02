@@ -449,6 +449,23 @@ async function main() {
     const ref = await addDoc(collection(db, "jobs"), { type: "test_push", params: { uid: "m1" }, status: "queued", created_at: NOW(), by: "m1@example.com" });
     await assertSucceeds(getDoc(ref));
   });
+  await test("my last stand: a member queues start / stop / close only for themselves; reads only their own run", async () => {
+    await seed({ ...member, "views/stand_u_m1": { json: "{}", updated_at: NOW() }, "views/stand_u_m2": { json: "{}", updated_at: NOW() } });
+    const db = as("m1", "m1@example.com");
+    const job = (type: string, params: any, by = "m1@example.com") => addDoc(collection(db, "jobs"), { type, params, status: "queued", created_at: NOW(), by });
+    await assertSucceeds(job("stand_start", { uid: "m1", amount: 100 }));
+    await assertSucceeds(job("stand_stop", { uid: "m1" }));
+    await assertSucceeds(job("stand_close", { uid: "m1", id: "abc" }));
+    await assertFails(job("stand_start", { uid: "m2", amount: 100 }));
+    await assertFails(job("stand_start", { amount: 100 }));
+    await assertFails(job("stand_start", { uid: "m1", amount: 100 }, "admin@example.com"));
+    await assertFails(job("laststand_start", { uid: "m1", amount: 100 }));
+    await assertFails(job("backtest", { uid: "m1" }));
+    await assertSucceeds(readView(db, "stand_u_m1"));
+    await assertFails(readView(db, "stand_u_m2"));
+    await assertSucceeds(readView(admin(), "stand_u_m2"));
+    await assertFails(readView(env.unauthenticatedContext().firestore() as unknown as Firestore, "stand_u_m1"));
+  });
   await test("jobs create: test_push to another uid is denied", async () => {
     await seed(member);
     await assertFails(addDoc(collection(as("m1", "m1@example.com"), "jobs"), { type: "test_push", params: { uid: "m2" }, status: "queued", created_at: NOW(), by: "m1@example.com" }));

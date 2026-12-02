@@ -38,6 +38,7 @@ from .services import market_data, market_intel, market_regime, risk_state, turn
 from .services import perf_lab
 from .services import market_extras
 from .services import coin_scorecard
+from .services import mystand
 from .services import ai_advisor, alerts, sentiment, analysis, autopaper, backtests, health, market, market_insights, membership, news, radar, telegram, replay, scanner, tracking, training
 from .services.bots import DEFAULT_BOTS, BotEngine
 from .services.runtime import USER, Runtime
@@ -361,7 +362,7 @@ def coin_busy(rt: Runtime, sym: str) -> bool:
         st = loads(r["state"], {}) or {}
         if any(q.get("symbol") == sym for q in (st.get("positions") or []) + (st.get("pending") or [])):
             return True
-    for c in hesper.CHALLENGES:            # v2.63: Hesper Challenge and Last Stand
+    for c in (*hesper.CHALLENGES, mystand.CallBook):            # v2.63: Hesper Challenge and Last Stand; members' book
         hs = rt.db.get_setting(c.STATE_KEY, None) or {}
         if any(q.get("symbol") == sym for q in (hs.get("positions") or []) + (hs.get("pending") or [])):
             return True
@@ -1172,6 +1173,13 @@ def run_job(rt: Runtime, job: dict[str, Any], deadline: float, sink: BaseSink | 
             except Exception:
                 pass
         return res
+    if kind in mystand.JOBS:
+        # members' own Last Stand (2 Dec 2026): the person who queued it, identified by the job's signed email
+        uid = job.get("_owner_uid")
+        if job.get("_admin") and not uid and sink is not None:
+            uid = sink.uid_for_email(str(job.get("by") or "").strip().lower())
+        users = load_users(rt, sink)[0] if sink is not None else {}
+        return mystand.job(rt, sink, kind, uid, p, users.get(uid), uid in users)
     if kind == "guardian_dismiss":
         # v2.19: admin only (job creator's email), like adjust_signal; nothing about the call changes
         if not job.get("_admin"):
@@ -1255,7 +1263,7 @@ def process_jobs(rt: Runtime, sink: BaseSink, deadline: float) -> int:
             result = run_job(rt, job, deadline, sink)
             sink.set(f"jobs/{jid}", {"status": "done", "json": dumps(result), "finished_at": now_ms()}, merge=True)
         except Exception as exc:
-            plain = job.get("type") in ("adjust_signal", "guardian_dismiss", "hold_signal", "hesper_new_run", "hesper_start_run", "laststand_start", "laststand_close", "laststand_stop") and isinstance(exc, (PermissionError, ValueError))
+            plain = job.get("type") in ("adjust_signal", "guardian_dismiss", "hold_signal", "hesper_new_run", "hesper_start_run", "laststand_start", "laststand_close", "laststand_stop", *mystand.JOBS) and isinstance(exc, (PermissionError, ValueError))
             if not plain:
                 log.exception("job %s failed", jid)
             # adjust_signal refusals carry a plain-language reason for the admin (no exception class name)
@@ -1702,6 +1710,9 @@ def tick(rt: Runtime, sink: BaseSink, budget_s: float = 600, now: int | None = N
     hesper_events = step("hesper", lambda: hesper.Hesper(rt).run(started)) or []
     hesper_events += step("laststand", lambda: hesper.LastStand(rt).run(started)) or []    # v2.63
     detail["hesper"] = len(hesper_events)
+    # members' own Last Stand (2 Dec 2026): one reference book + each member's small ledger (services/mystand.py)
+    if mystand.ENABLED:
+        detail["member_stand"] = step("member_stand", lambda: mystand.tick(rt, sink, started, load_users(rt, sink)[0]))
     if hesper_events:            # v2.30: the admin (and members when the challenge is shown to them) get a push
         detail["hesper_push"] = step("hesper_push", lambda: sink.send_push(
             hesper.push_messages(hesper_events, hesper_members(rt, sink, force=True))))

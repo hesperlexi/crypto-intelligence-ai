@@ -157,6 +157,7 @@ function resolve(path: string, refreshMs: number): Sub {
     // admin scalping scorecard (views/scalping; the rules let members read it only when config/scalping says so)
     case "scalping": return p[1] === "config" ? rawDoc(["config", "scalping"]) : view("scalping");
     // Hesper challenge / Road to Rich (views/hesper; members read it only when config/hesper.visibility is "members")
+    case "stand": return view(`stand_u_${myUid()}`);        // members' own Last Stand (private to the member)
     case "hesper": return p[1] === "config" ? rawDoc(["config", "hesper"]) : view("hesper");
     // v2.19 Trade Guardian: admin-only recommendations (views/guardian; the rules refuse everyone else)
     case "guardian": return view("guardian");
