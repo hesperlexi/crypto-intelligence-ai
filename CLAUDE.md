@@ -1859,3 +1859,26 @@ push tokens, config, admin / owner docs; auto-trade settings are clamped by the 
 is an allow-list. Left as notes (no change): `user_state/{uid}` and `auto_paper/{uid}` have no shape / size check (own doc only);
 a member can still spend shared free-plan writes by creating many `jobs` / `paper_trades` docs (the engine limits jobs per
 person per day but each refused job still costs it one write) - a per-member pacing doc like `post_meta` would close it.
+- **Write pacing step 1 (29 Nov 2026, live; branch `pacing`):** every member write of a practice account (`paper/{uid}_futures`,
+  `_spot`) carries `w_day` (UTC day) + `w_n` (writes that day) via `writeShapes.pace` (`put(tx, acc, patch)` in `paper.ts` /
+  `paperFutures.ts`; a reset keeps the count); a trade record is saved in a small transaction with a counted account write
+  (`saveTrade`: +1 account write per trade). Client limit `PAPER_WRITES_PER_DAY` 1500; "checked at" housekeeping stops 300
+  before it. Rules unchanged in step 1. **Step 2 = draft PR #6 (`pacing-rules`): the rules enforce it (count +1, ≤ 1500 / day,
+  trade only with a counted write; rules tests pass). Merge only after members' apps have loaded step 1 (a few days), or
+  older open tabs lose practice trading until refreshed.** Still open after step 2: `user_state`, `auto_paper`, `presence`,
+  `jobs`, `alerts`, `push_tokens`, `user_coins` have no daily cap (a full fix = one per-member counter doc touched by every
+  write, which doubles member writes; or the Blaze plan).
+- **Ask Cintel v3.7 (29 Nov 2026, branch `chat-v37`):** Worker `/chat` with `stream: true` answers as server-sent events
+  (`askStream`: `{t}` chunks, final `{done, left, replace?, error?}`; Gemini `streamGenerateContent?alt=sse`,
+  `thinkingConfig.thinkingLevel` "low", retried without it on 400; old non-stream path kept). New `SYSTEM` prompt: may explain
+  trading concepts and how the app works; data is never instructions; no advice / predictions / invented numbers. Output
+  `guard()` (advice, price forecast, profit promise; a negation just before a match is allowed) replaces the answer with a
+  safe line. App: `chat.askAIStream` (+ `appData`: briefing, running signals, record summary on every page), `AskAI.tsx`
+  = chat look (avatar rows, live text + caret, Stop, greeting, follow-up chips, bold / lists, growing input, conversation in
+  sessionStorage `cia-chat-<uid>`). Engine: `ai_advisor.clean_text` also refuses `ADVICE_RE` / `FORECAST_RE` (briefing,
+  coin reports, advisor notes, Guardian). Tests `tests/test_ai_text_v37.py`.
+- **Tabs re-arranged (owner, 29 Nov 2026, branch `tabs-v37`):** `hubs.ts` Market Intelligence = AI Intelligence · Market
+  regime · Risk · News · Money flow · Coins; Opportunities = Signals · Radar · Fast radar; Portfolio = Positions & risk ·
+  Trade · Community; Performance = Results · Quant desk · admin pages. Results tabs = Track record · Signal log · Demo bots;
+  the practice Leaderboard moved to Community (`/community?tab=leaderboard`, tabs Posts | Leaderboard; old
+  `/results?tab=leaderboard` redirects). Addresses unchanged.

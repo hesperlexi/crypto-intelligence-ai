@@ -6,37 +6,40 @@ export interface Hub { id: string; to: string; label: string; short: string; ico
 export const HUBS: Hub[] = [
   { id: "overview", to: "/", label: "Overview", short: "Overview", icon: "/", tabs: [] },
   {
+    // v3.7 order (owner, 29 Nov 2026: "re-arrange so the pages make sense"): the big picture first, then detail
     id: "market", to: "/command", label: "Market Intelligence", short: "Market", icon: "/command",
     tabs: [
       { to: "/command", label: "AI Intelligence" },
-      { to: "/desk", label: "Quant desk" },
       { to: "/regime", label: "Market regime" },
       { to: "/risk", label: "Risk" },
-      { to: "/coins", label: "Coins", also: ["/asset/"] },
-      { to: "/flow", label: "Money flow" },
       { to: "/news", label: "News" },
+      { to: "/flow", label: "Money flow" },
+      { to: "/coins", label: "Coins", also: ["/asset/"] },
     ],
   },
   {
     id: "opps", to: "/signals", label: "Opportunities", short: "Signals", icon: "/signals",
     tabs: [
       { to: "/signals", label: "Signals" },
-      { to: "/fast", label: "Fast radar" },
       { to: "/radar", label: "Radar" },
+      { to: "/fast", label: "Fast radar" },
     ],
   },
   {
+    // Community (posts + the practice leaderboard) sits with the practice account it ranks
     id: "portfolio", to: "/portfolio", label: "Portfolio", short: "Portfolio", icon: "/portfolio",
     tabs: [
       { to: "/portfolio", label: "Positions & risk" },
       { to: "/paper", label: "Trade" },
+      { to: "/community", label: "Community" },
     ],
   },
   {
+    // the Quant desk shows the record and its live calls, so it belongs with the results
     id: "performance", to: "/results", label: "Performance", short: "Results", icon: "/results",
     tabs: [
       { to: "/results", label: "Results" },
-      { to: "/community", label: "Community" },
+      { to: "/desk", label: "Quant desk" },
       { to: "/rich", label: "Hesper Challenge", admin: true },
       { to: "/lab", label: "Performance Lab", admin: true },
       { to: "/backtest", label: "Backtest", admin: true },

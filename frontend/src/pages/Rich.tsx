@@ -420,7 +420,7 @@ function TradesSection({ trades, sc, share }: { trades: any[]; sc: any; share?: 
       ))}
       {!trades.length && <li className="px-4 py-6 text-center text-sm text-mute">No closed trades yet.</li>}
     </ul>
-    <div className="mt-2 hidden overflow-x-auto sm:block">
+    <div className="relative mt-2 hidden overflow-x-auto sm:block">
       <table className="w-full min-w-[640px] text-sm">
         <thead><tr className="text-left text-xs text-mute">
           <th className="px-4 py-2 font-semibold">Run</th><th className="px-2 py-2 font-semibold">Coin</th><th className="px-2 py-2 font-semibold">Side</th>
@@ -609,7 +609,7 @@ function LastStandPanel({ v, owner, reload }: { v: any; owner: boolean; reload: 
 
           <section className="panel p-0" aria-label="Runs">
             <h2 className="label px-4 pt-4">Runs</h2>
-            <div className="mt-2 overflow-x-auto">
+            <div className="relative mt-2 overflow-x-auto">
               <table className="w-full text-sm">
                 <thead><tr className="text-left text-xs text-mute">
                   <th className="py-2 pl-4 pr-2 font-semibold">Run</th><th className="px-2 py-2 font-semibold">Result</th>
@@ -717,7 +717,7 @@ export default function Rich({ embedded = false }: { embedded?: boolean }) {
 
           <section className="panel p-0" aria-label="Runs">
             <h2 className="label px-4 pt-4">Runs</h2>
-            <div className="mt-2 overflow-x-auto">
+            <div className="relative mt-2 overflow-x-auto">
               <table className="w-full text-sm">
                 <thead><tr className="text-left text-xs text-mute">
                   <th className="py-2 pl-4 pr-2 font-semibold">Run</th><th className="px-2 py-2 font-semibold">Result</th>
