@@ -1983,3 +1983,9 @@ held-back calls from 26 Nov on to pick rules (holdout).
   Results record list and the Trade terminal's position rows KEEP their own layout (Claude's decision: the Results rows
   open the record sheet with the admin controls and the owner has twice asked to leave Results alone; the Trade rows are
   the working controls - TP / SL, Close 50 %, Close all - and the explaining card would push them down on phones).
+- **Live monitor** (owner, 2 Dec 2026): research tools read `frozen_copy` (nothing after the 26 Nov holdout start), so the
+  weekly check-up saw no new results. `app/live_monitor.py` (workflow `live-monitor.yml` → `research-results/results/
+  live-monitor.json`): read-only snapshot of the LIVE record (as on Results) since the record start and last 7 days - per
+  timeframe published calls (open, long / short, closed win rate / avg / total net R), calls each filter held back, each
+  bot's closed trades (count, won, P/L, avg R), `filter_off_revoked|15m`. MONITORING ONLY: never used to choose or tune
+  a rule (that would spend the holdout). Test `tests/test_live_monitor.py`.
