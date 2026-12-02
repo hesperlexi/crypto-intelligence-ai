@@ -4,6 +4,7 @@
 import { useApi } from "../lib/api";
 import { base, isNum } from "../lib/format";
 import { CoinAvatar } from "./Polish";
+import MonthlyRecords from "./MonthlyRecords";
 
 const pct = (v: number | null | undefined, d = 2) => (isNum(v) ? `${v > 0 ? "+" : ""}${v.toFixed(d)}%` : "—");
 const STATUS: Record<string, string> = { TP1: "Target 1", TP2: "Target 2", TP3: "Target 3", STOPPED: "Stop-loss", BE: "Break-even", EXPIRED: "Time limit", CLOSED: "Closed" };
@@ -47,6 +48,7 @@ export default function PublicRecord() {
         <div className="flex items-baseline justify-between"><h3>Running total</h3><span className="text-xs">daily, after fees</span></div>
         <RunLine pts={d.daily ?? []} />
       </section>
+      <MonthlyRecords data={d.monthly} />
       <section className="pr-box">
         <h3>By timeframe</h3>
         <ul className="pr-tf">

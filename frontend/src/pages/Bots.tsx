@@ -125,7 +125,7 @@ function BotCard({ bot, cfg, admin, editing, onEdit, onSave, onToggle, onReset, 
       {editing && <Editor cfg={cfg} onSave={onSave} />}
       <div className="bot-sum">
         <Stat label="Equity" value={`$${fmtNum(st.equity)}`} />
-        <Stat label="Return" value={fmtPctRaw(s.return_pct)} className={tone(s.return_pct)} />
+        <Stat label="Account return" value={fmtPctRaw(s.return_pct)} className={tone(s.return_pct)} />
         <Stat label="Closed trades" value={s.trades} sub={`${s.open_positions} open`} />
         <Stat label="Win rate" value={fmtProb(s.win_rate, 1)} />
         <div className="max-sm:hidden"><Stat label="Max drawdown" value={fmtPctRaw(s.max_drawdown_pct, 1)} className="text-bear" /></div>
@@ -221,7 +221,7 @@ function BotCard({ bot, cfg, admin, editing, onEdit, onSave, onToggle, onReset, 
         <div className="label mb-1">Closed trades ({bot.trades.length} most recent)</div>
         {bot.trades.length ? (
           <div className="max-h-80 overflow-auto"><table className="grid-table">
-            <thead><tr><th>Closed</th><th>Coin</th><th>Side</th><th>{isPred ? "Predicted" : "Decision"}</th><th className="text-right">{isPred ? "Probability" : admin ? "Model hit rate" : "Grade"}</th><th className="text-right">Entry</th><th className="text-right">Exit</th><th className="text-right">Return</th>{fut && <th className="text-right">Lev · on margin</th>}<th className="text-right">P&L</th><th>Exit</th><th>Right?</th></tr></thead>
+            <thead><tr><th>Closed</th><th>Coin</th><th>Side</th><th>{isPred ? "Predicted" : "Decision"}</th><th className="text-right">{isPred ? "Probability" : admin ? "Model hit rate" : "Grade"}</th><th className="text-right">Entry</th><th className="text-right">Exit</th><th className="text-right">{fut ? "Price move" : "Return"}</th>{fut && <th className="text-right" title="Net profit after fees ÷ the margin put into the trade">ROI on margin</th>}<th className="text-right">P&L</th><th>Exit</th><th>Right?</th></tr></thead>
             <tbody>{bot.trades.map((t: any) => (
               <tr key={t.id}>
                 <td className="text-mute">{fmtTime(t.closed_at)}</td><td className="font-medium">{t.symbol}</td>
@@ -230,7 +230,7 @@ function BotCard({ bot, cfg, admin, editing, onEdit, onSave, onToggle, onReset, 
                 <td className="num text-right">{isPred ? fmtProb(t.info.p_max) : admin ? fmtProb(t.info.confidence) : (t.info.grade ?? DASH)}</td>
                 <td className="num text-right">{fmtPrice(t.entry)}</td><td className="num text-right">{fmtPrice(t.exit)}</td>
                 <td className={`num text-right ${tone(t.return_pct)}`}>{fmtPctRaw(t.return_pct)}</td>
-                {fut && <td className={`num text-right ${tone(t.info.roe_pct)}`}>{t.info.leverage ?? 1}x · {fmtPctRaw(t.info.roe_pct)}</td>}
+                {fut && <td className={`num text-right font-semibold ${tone(t.info.roe_pct)}`}>{fmtPctRaw(t.info.roe_pct)}<span className="ml-1 font-normal text-mute">{t.info.leverage ?? 1}x</span></td>}
                 <td className={`num text-right ${tone(t.pnl)}`}>{fmtNum(t.pnl)}</td>
                 <td className={t.exit_reason === "liquidated" ? "text-bear" : "text-mute"}>{t.exit_reason}</td>
                 <td>{t.correct ? <span className="text-bull">✓ yes</span> : <span className="text-bear">✕ no</span>}</td>

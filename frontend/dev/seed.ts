@@ -133,9 +133,48 @@ function publicRecord() {
   for (let i = 20; i >= 0; i--) { acc += Math.sin(i * 1.7) * 0.8 + 0.25; daily.push({ day: new Date(NOW - i * D).toISOString().slice(0, 10), cum: +acc.toFixed(2) }); }
   return { generated_at: NOW, since: t.record_since, restart: t.restart, net: true, summary: t.live.summary, open: 4,
     by_timeframe: { "15m": { closed: 9, win_rate: 0.67, total_return_pct: 2.1 }, "1h": { closed: 6, win_rate: 0.5, total_return_pct: -0.4 }, "4h": { closed: 11, win_rate: 0.64, total_return_pct: 4.9 }, "12h": { closed: 3, win_rate: 0.67, total_return_pct: 1.2 } },
-    last_7d: t.last_7d, daily,
+    last_7d: t.last_7d, daily, monthly: t.monthly,
     recent: closed.slice(0, 12).map((x) => ({ symbol: x.symbol, timeframe: x.timeframe, side: x.side, status: x.status, net_pct: x.return_pct, closed_at: x.closed_at })),
     method: "Every trade signal the engine published, followed candle by candle; results after fees." };
+}
+
+// stage 2 preview: per-day buckets + monthly records in the engine's shape (services/monthly_records.py), sample data
+const dubaiDayKey = (ms: number) => new Date(ms + 4 * H).toISOString().slice(0, 10);
+function sampleDays(sigs: any[]) {
+  const by: Record<string, any[]> = {};
+  for (const x of sigs) if (x.status !== "OPEN" && x.return_pct != null) (by[dubaiDayKey(x.closed_at)] ??= []).push(x);
+  const slim = (x: any) => ({ symbol: x.symbol, timeframe: x.timeframe, side: x.side, return_pct: x.return_pct });
+  return Object.keys(by).sort().map((d) => {
+    const xs = by[d], o: Record<string, number> = {};
+    xs.forEach((x) => { o[x.status] = (o[x.status] ?? 0) + 1; });
+    return { d, n: xs.length, w: xs.filter((x) => x.return_pct > 0).length, net: +xs.reduce((a, x) => a + x.return_pct, 0).toFixed(3),
+      roi: +xs.reduce((a, x) => a + (x.roi_pct ?? 0), 0).toFixed(2), rn: xs.length, o,
+      best: slim(xs.reduce((a, x) => (x.return_pct > a.return_pct ? x : a))), worst: slim(xs.reduce((a, x) => (x.return_pct < a.return_pct ? x : a))) };
+  });
+}
+function sampleMonthly(sigs: any[]) {
+  const cl = sigs.filter((x) => x.status !== "OPEN" && x.return_pct != null).sort((a, b) => a.closed_at - b.closed_at);
+  const grp = (xs: any[]) => { const n = xs.length, w = xs.filter((x) => x.return_pct > 0).length, t = xs.reduce((a, x) => a + x.return_pct, 0);
+    return { closed: n, wins: w, losses: n - w, win_rate: n ? w / n : null, total_net_pct: +t.toFixed(3), avg_net_pct: n ? +(t / n).toFixed(3) : null }; };
+  const pick = (x: any) => ({ symbol: x.symbol, timeframe: x.timeframe, side: x.side, net_pct: x.return_pct, roi_pct: x.roi_pct, leverage: x.leverage });
+  let acc = 0, peak = 0, dd = 0; const day: Record<string, number> = {};
+  for (const x of cl) { acc += x.return_pct; peak = Math.max(peak, acc); dd = Math.max(dd, peak - acc); day[dubaiDayKey(x.closed_at)] = +acc.toFixed(3); }
+  const key = dubaiDayKey(NOW).slice(0, 7), prev = dubaiDayKey(Date.parse(`${key}-01T00:00:00Z`) - D).slice(0, 7);
+  const tfs = [...new Set(cl.map((x) => x.timeframe))].sort();
+  const cur = { month: key, from: Date.parse(`${key}-01T00:00:00Z`) - 4 * H, method: 1, frozen: false, in_progress: true, partial_start: false, ...grp(cl),
+    avg_roi_pct: +(cl.reduce((a, x) => a + x.roi_pct, 0) / cl.length).toFixed(2), best: pick(cl.reduce((a, x) => (x.return_pct > a.return_pct ? x : a))), worst: pick(cl.reduce((a, x) => (x.return_pct < a.return_pct ? x : a))),
+    avg_hours: 9.4, max_drawdown_pct: +dd.toFixed(3), total_gross_pct: +(acc + cl.length * 0.17).toFixed(3), fees_total_pct: +(cl.length * 0.15).toFixed(2), funding_total_pct: +(cl.length * 0.02).toFixed(2), fees_avg_pct: 0.15,
+    by_timeframe: Object.fromEntries(tfs.map((tf) => [tf, grp(cl.filter((x) => x.timeframe === tf))])),
+    by_side: { LONG: grp(cl.filter((x) => x.side === "LONG")), SHORT: grp(cl.filter((x) => x.side === "SHORT")) },
+    daily: Object.keys(day).sort().map((d) => ({ day: d, cum: day[d] })) };
+  const g = (n: number, w: number, t: number) => ({ closed: n, wins: w, losses: n - w, win_rate: w / n, total_net_pct: t, avg_net_pct: +(t / n).toFixed(3) });
+  const old = { month: prev, from: Date.parse(`${prev}-24T00:00:00Z`) - 4 * H, method: 1, frozen: true, frozen_at: Date.parse(`${key}-01T06:10:00Z`), partial_start: true, ...g(31, 19, 4.87),
+    avg_roi_pct: 1.24, best: { symbol: "SOL/USDT", timeframe: "4h", side: "SHORT", net_pct: 3.41, roi_pct: 17.05, leverage: 5 }, worst: { symbol: "DOGE/USDT", timeframe: "15m", side: "SHORT", net_pct: -1.92, roi_pct: -38.4, leverage: 20 },
+    avg_hours: 14.2, max_drawdown_pct: 4.165, total_gross_pct: 11.6, fees_total_pct: 4.65, funding_total_pct: 0.53, fees_avg_pct: 0.15,
+    by_timeframe: { "15m": g(9, 5, -1.18), "1h": g(6, 4, 1.9), "4h": g(9, 5, 2.1), "12h": g(7, 5, 3.6) }, by_side: { LONG: g(3, 1, -0.9), SHORT: g(28, 18, 7.32) },
+    daily: [0.8, 2.1, 1.3, -0.6, 1.9, 3.6, 4.87].map((cum, i) => ({ day: `${prev}-${24 + i}`, cum })) };
+  return { method: "A month runs from the 1st 00:00 to the last day 24:00, Dubai time. It counts every record signal that CLOSED in that month, wins and losses alike; signals still open are not counted until they close. Result of a signal = its price result after fees (the round-trip cost and the funding paid or received), with half the position closed at target 1 and a quarter each at targets 2 and 3. A win = a result above zero after fees. ROI = that result x the leverage suggested on the signal card, which is the same as net profit / the margin put into the trade. Total = the sum of the results at equal size per signal. Largest drop = the deepest fall of the month's running total. A finished month is saved once and never recalculated.",
+    method_version: 1, timezone: "Dubai (UTC+4)", months: [cur, old] };
 }
 
 function trackRecord() {
@@ -201,12 +240,13 @@ function trackRecord() {
     min_sample: 30, sample_note: "Only 9 closed signals: too few to judge the method; results this short swing a lot.",
     basis: "Signals that closed in the last 7 days, after fees (0.15% round trip plus funding), equal size, half at TP1 and a quarter at TP2 and TP3. Unfilled calls are not counted." };
   return {
+    monthly: sampleMonthly(sigs),
     last_7d: last7,
     record_since: NOW - 2 * D, testing_since: NOW - 2 * D,
     restart: { at: NOW - 2 * D, text: "Fresh start 3 Nov 2026: real entry prices, after fees." },
     live: { summary: { closed: closed.length, win_rate: closed.filter((r) => r > 0).length / closed.length, avg_return_pct: closed.reduce((a, b) => a + b, 0) / closed.length, total_return_pct: acc,
       avg_roi_pct: accRoi / rois.length, total_roi_pct: accRoi, best_roi_pct: Math.max(...rois), worst_roi_pct: Math.min(...rois) },
-      open: sigs.filter((x) => x.status === "OPEN").length, curve, signals: sigs,
+      open: sigs.filter((x) => x.status === "OPEN").length, curve, signals: sigs, days: sampleDays(sigs),
       quality: (() => {      // v3.6 preview: the engine's whole-record figures, here from the sample rows
         const cl = sigs.filter((x) => x.status !== "OPEN"), n = cl.length, r = cl.map((x) => x.return_pct as number);
         const w = r.filter((x) => x > 0), l = r.filter((x) => x <= 0), gw = w.reduce((a, b) => a + b, 0), gl = -l.reduce((a, b) => a + b, 0);
