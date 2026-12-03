@@ -1990,3 +1990,11 @@ held-back calls from 26 Nov on to pick rules (holdout).
   timeframe published calls (open, long / short, closed win rate / avg / total net R), calls each filter held back, each
   bot's closed trades (count, won, P/L, avg R), `filter_off_revoked|15m`. MONITORING ONLY: never used to choose or tune
   a rule (that would spend the holdout). Test `tests/test_live_monitor.py`.
+- **Challenges wait for the record's entry** (owner, 3 Dec 2026: a grade-A SOL call showed "waiting for entry" but Hesper /
+  Last Stand were already in it and the admin could not close it): `Hesper.candidates` takes only calls with
+  `fill_status = 'FILLED'`, fresh from `COALESCE(filled_at, created_at)` (30 min), entered at the live price (no own
+  pullback limit any more). Applies to Hesper, Last Stand, the members' book (CallBook) and so every member run. Cause:
+  calls with the nightly confirm / pullback entry rule are BUY / SELL but PENDING, and the challenges entered them at
+  market. One-time `owner_removals.remove_unfilled_sol_3dec` (flag `remove_sol_3dec_v37`): those SOL/USDT entries from
+  3 Dec (call not filled when entered) out of every challenge and member run, balances set back, copies in
+  `removed_challenge_trades`; the record call stays. Test `tests/test_remove_sol_v37.py`.
