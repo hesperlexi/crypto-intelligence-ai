@@ -1998,3 +1998,5 @@ held-back calls from 26 Nov on to pick rules (holdout).
   market. One-time `owner_removals.remove_unfilled_sol_3dec` (flag `remove_sol_3dec_v37`): those SOL/USDT entries from
   3 Dec (call not filled when entered) out of every challenge and member run, balances set back, copies in
   `removed_challenge_trades`; the record call stays. Test `tests/test_remove_sol_v37.py`.
+  Members' auto-trade the same (owner "fix that too"): `autopaper.entry_reached` - only rows whose record call is OPEN,
+  same side, FILLED; `worker._auto_paper` refreshes each row's `call` from the record every run (analyses are cached).

@@ -1903,6 +1903,11 @@ def tick(rt: Runtime, sink: BaseSink, budget_s: float = 600, now: int | None = N
 def _auto_paper(rt: Runtime, sink: BaseSink, analyses: dict[tuple[str, str], dict]) -> dict[str, Any]:
     """New futures signals into the paper accounts of members who switched auto-trading on."""
     rows = {tf: views.futures(rt, tf, analyses)["rows"] for tf in views.FUTURES_TIMEFRAMES if any(k[1] == tf for k in analyses)}
+    # v3.7: the record's call as it is NOW (an analysis may be cached from before its entry filled)
+    for tf, rs_ in rows.items():
+        for r in rs_:
+            if r.get("side") in (1, -1):
+                r["call"] = tracking.current_call(rt.db, r["symbol"], tf)
     rs = risk_state.current(rt.db)
     # audit F-02: a stale / missing risk state is passed as UNKNOWN (half size), never left out
     r = autopaper.run(sink, rows, users=load_users(rt, sink)[0], risk=(rs or {}).get("state") or "UNKNOWN")

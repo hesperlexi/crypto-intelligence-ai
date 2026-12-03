@@ -67,7 +67,8 @@ def test_auto_paper_reads_only_switched_on_settings_and_checks_unknown_members(t
     s.set("auto_paper/off", {"enabled": False})
     row = {"symbol": "BTC/USDT", "side": 1, "price": 100.0, "grade": "A",
            "plan": {"valid": True, "entry": 100.0, "entry_zone": [99.0, 101.0], "stop": 96.0,
-                    "targets": [{"price": 104.0}, {"price": 108.0}, {"price": 112.0}], "suggested_leverage": 5}}
+                    "targets": [{"price": 104.0}, {"price": 108.0}, {"price": 112.0}], "suggested_leverage": 5},
+           "call": {"status": "OPEN", "fill_status": "FILLED", "side": "LONG"}}
     r = autopaper.run(s, {"1h": [row]}, now, users={"m1": {"status": "approved", "expires_at": now + 86_400_000}})
     assert r["members"] == 1 and r["opened"] == 1                       # 'late' looked up (pending): not traded
     assert s.get("paper/late_futures") is None and s.get("paper/off_futures") is None
