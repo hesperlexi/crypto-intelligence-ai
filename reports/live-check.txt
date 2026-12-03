@@ -1,5 +1,5 @@
-deployed: {"version":"3.1.0","build":"09ecc8f-202612021123"}
-live:     {"version":"3.1.0","build":"09ecc8f-202612021123"}
+deployed: {"version":"3.1.0","build":"d097645-202612031204"}
+live:     {"version":"3.1.0","build":"d097645-202612031204"}
 
 == /
 HTTP/2 200 
@@ -26,8 +26,8 @@ HTTP/2 200
 cache-control: no-cache
 content-type: image/png
 == manifest icons
-"src": "/icons/icon-192.png?v=09ecc8f-202612021123"
-"src": "/icons/icon-512.png?v=09ecc8f-202612021123"
-"src": "/icons/maskable-192.png?v=09ecc8f-202612021123"
+"src": "/icons/icon-192.png?v=d097645-202612031204"
+"src": "/icons/icon-512.png?v=d097645-202612031204"
+"src": "/icons/maskable-192.png?v=d097645-202612031204"
 == update check present in the bundle
-frontend/dist/assets/index-DmuXlLnT.js
+frontend/dist/assets/index-CrCCvipe.js
