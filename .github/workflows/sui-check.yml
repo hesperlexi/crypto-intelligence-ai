@@ -31,6 +31,21 @@ jobs:
           he = json.dumps(doc("views/hesper"))
           bo = json.dumps(doc("views/bots"))
           hb = db.document("admin/engine_heartbeat").get().to_dict() or {}
+          def walk(o, f):
+              if isinstance(o, dict):
+                  if f(o): yield o
+                  for v in o.values(): yield from walk(v, f)
+              elif isinstance(o, list):
+                  for v in o: yield from walk(v, f)
+          T0, T1 = 1796363100000, 1796377000000
+          def sui(o):
+              return o.get("symbol") == "SUI/USDT" and str(o.get("timeframe")) == "15m" and isinstance(o.get("created_at"), (int, float)) and T0 <= o["created_at"] <= T1
+          rec = list(walk(doc("views/track_record"), sui))
+          hes = list(walk(doc("views/hesper"), lambda o: "restored" in json.dumps(o.get("exit_reason") or "")))
+          bot = list(walk(doc("views/bots"), lambda o: "restored" in json.dumps(o.get("exit_reason") or "")))
+          wt = list(walk(doc("views/wins_today"), lambda o: o.get("symbol") == "SUI/USDT"))
+          print("::notice title=rows::" + json.dumps({"record": [[r.get("status"), r.get("return_net_pct")] for r in rec][:4],
+                "hesper": len(hes), "bots": len(bot), "wins_today": len(wt)}))
           out = {"record_restored": tr.count("Telegram post"), "record_sui": tr.count("SUI/USDT"),
                  "hesper_restored": he.count("restored"), "bots_restored": bo.count("restored"),
                  "heartbeat": str(hb.get("at") or hb.get("ts") or list(hb)[:5])}
