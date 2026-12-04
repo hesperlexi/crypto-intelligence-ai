@@ -17,6 +17,8 @@ jobs:
         working-directory: backend
     env:
       EXCHANGE: binance_public
+      COIN: SOL/USDT
+      SINCE_MS: "1796155200000"
       ENABLE_DEEP_MODELS: "false"
       SYMBOLS: ${{ vars.SYMBOLS || 'BTC/USDT,ETH/USDT,BNB/USDT,SOL/USDT,XRP/USDT,ADA/USDT,DOGE/USDT,AVAX/USDT,LINK/USDT,SUI/USDT' }}
     steps:

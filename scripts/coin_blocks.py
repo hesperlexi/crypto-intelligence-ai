@@ -78,11 +78,34 @@ def main():
         if r["signal_id"] in ids:
             adj.append({"signal_id": r["signal_id"], "at": iso(r["at"]), "field": r["field"], "note": (r["note"] or "")[:80]})
     out["adjustments"] = adj
-    for k in ("laststand_state", "hesper_state"):
+    sig_rows = {r["id"]: r for r in db.query("SELECT id, timeframe, side, status, fill_status, created_at, filled_at, closed_at, "
+                                             "exit_reason FROM signals WHERE symbol = ? AND created_at >= ?", (SYM, SINCE - 86400_000))}
+    def callinfo(sid):
+        c = sig_rows.get(sid) or db.one("SELECT id, timeframe, side, status, fill_status, created_at, filled_at, closed_at, exit_reason "
+                                        "FROM signals WHERE id = ?", (sid,)) if sid else None
+        if not c:
+            return None
+        return {"tf": c["timeframe"], "side": c["side"], "status": c["status"], "fill": c["fill_status"],
+                "created": iso(c["created_at"]), "filled": iso(c["filled_at"]) if c["filled_at"] else None,
+                "closed": iso(c["closed_at"]) if c["closed_at"] else None, "exit": c["exit_reason"]}
+    for k in ("hesper_state", "laststand_state", "standbook_state"):
         v = db.get_setting(k, None) or {}
-        opens = [{"sym": o.get("symbol"), "opened": iso(o.get("opened_at") or 0), "sig": o.get("signal_id")} for o in
-                 (v.get("opens") or ([v.get("position")] if v.get("position") else [])) if isinstance(o, dict)]
-        out[k] = {"run": v.get("run"), "opens": opens, "pause_until": v.get("pause_until"), "idle": v.get("idle")}
+        ps = []
+        for o in (v.get("positions") or []) + (v.get("pending") or []):
+            if not isinstance(o, dict) or o.get("symbol") != SYM:
+                continue
+            sid = (o.get("info") or {}).get("signal_id")
+            ps.append({"id": o.get("id"), "side": o.get("side"), "opened": iso(o.get("opened_at") or o.get("placed_at") or 0),
+                       "sig": sid, "call": callinfo(sid)})
+        out[k] = {"run": v.get("run"), "sol": ps, "taken_has": [x for x in (v.get("taken") or []) if x in sig_rows]}
+    out["flag_remove_sol"] = db.get_setting("remove_sol_3dec_v37", None)
+    try:
+        out["removed"] = [{"bot": r["bot_id"], "id": r["id"]} for r in db.query("SELECT * FROM removed_challenge_trades")][-10:]
+    except Exception as exc:
+        out["removed"] = str(exc)[:100]
+    out["calls"] = [callinfo(i) | {"id": i} for i in sig_rows]
+    for uid, st in (db.get_setting("member_stand_index", None) or {}).items() if False else []:
+        pass
     print(json.dumps(out, default=str))
 
 
