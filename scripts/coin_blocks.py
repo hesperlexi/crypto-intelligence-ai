@@ -106,6 +106,19 @@ def main():
     out["calls"] = [callinfo(i) | {"id": i} for i in sig_rows]
     for uid, st in (db.get_setting("member_stand_index", None) or {}).items() if False else []:
         pass
+    import traceback
+    try:
+        from app.runtime import Runtime  # noqa
+    except Exception:
+        Runtime = None
+    class _RT:
+        pass
+    rt = _RT(); rt.db = db
+    try:
+        from app.services import owner_removals as R
+        out["heal_try"] = R.heal_unfilled(rt)
+    except Exception:
+        out["heal_err"] = traceback.format_exc()[-1500:]
     print(json.dumps(out, default=str))
 
 
