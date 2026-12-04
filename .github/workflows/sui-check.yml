@@ -1,0 +1,38 @@
+name: SUI restore check (read-only)
+on:
+  workflow_dispatch:
+  push:
+    branches: [coin-blocks]
+    paths: [".github/workflows/sui-check.yml"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q firebase-admin
+      - run: |
+          python3 - <<'PY'
+          import json, os
+          import firebase_admin
+          from firebase_admin import credentials, firestore
+          firebase_admin.initialize_app(credentials.Certificate(json.loads(os.environ["FIREBASE_SERVICE_ACCOUNT"])))
+          db = firestore.client()
+          def doc(p):
+              d = (db.document(p).get().to_dict() or {})
+              return json.loads(d["json"]) if isinstance(d.get("json"), str) else d
+          tr = json.dumps(doc("views/track_record"))
+          he = json.dumps(doc("views/hesper"))
+          bo = json.dumps(doc("views/bots"))
+          hb = db.document("admin/engine_heartbeat").get().to_dict() or {}
+          out = {"record_restored": tr.count("Telegram post"), "record_sui": tr.count("SUI/USDT"),
+                 "hesper_restored": he.count("restored"), "bots_restored": bo.count("restored"),
+                 "heartbeat": str(hb.get("at") or hb.get("ts") or list(hb)[:5])}
+          print("::notice title=sui::" + json.dumps(out))
+          PY
