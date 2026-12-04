@@ -46,6 +46,20 @@ jobs:
           path: backend/data
           key: engine-state-coinblocks-${{ github.run_id }}
           restore-keys: engine-state-
+      - name: Sizes
+        run: |
+          du -sh data/* 2>/dev/null | sort -h | tail -15 | tr '\n' ';' | sed 's/^/::notice title=du::/'; echo
+          du -sh data/models/* 2>/dev/null | sort -h | tail -8 | tr '\n' ';' | sed 's/^/::notice title=du_models::/'; echo
+          ls data/models 2>/dev/null | wc -l | sed 's/^/::notice title=nmodels::/'
+          python3 -c "
+          import sqlite3;c=sqlite3.connect('data/crypto_ai.db')
+          rows=c.execute(\"select name from sqlite_master where type='table'\").fetchall()
+          out=[]
+          for (n,) in rows:
+            try: out.append((c.execute(f'select count(*) from \\\"{n}\\\"').fetchone()[0],n))
+            except Exception: pass
+          out.sort(reverse=True); print('::notice title=rows::'+' '.join(f'{n}={k}' for k,n in out[:25]))
+          " || true
       - name: Review
         run: |
           echo "::notice title=matched::${{ steps.st.outputs.cache-matched-key }}"
