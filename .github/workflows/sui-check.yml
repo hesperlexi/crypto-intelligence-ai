@@ -45,7 +45,7 @@ jobs:
           bot = list(walk(doc("views/bots"), lambda o: "restored" in json.dumps(o.get("exit_reason") or "")))
           wt = list(walk(doc("views/wins_today"), lambda o: o.get("symbol") == "SUI/USDT"))
           print("::notice title=rows::" + json.dumps({"record": [[r.get("status"), r.get("return_net_pct")] for r in rec][:4],
-                "hesper": [round(float(h.get("roi_pct") or 0), 1) for h in hes], "bots": [round(float(b.get("return_pct") or 0), 3) for b in bot], "wins_today": len(wt)}))
+                "hesper": [[round(float(h.get("roi_pct") or 0), 1), round(float(h.get("pnl") or 0), 2), h.get("closed_at")] for h in hes], "hes_at": [doc("views/hesper").get(k) for k in ("generated_at", "at", "updated_at")], "bots": [round(float(b.get("return_pct") or 0), 3) for b in bot], "wins_today": len(wt)}))
           ha = json.dumps(doc("views/health_admin")); he2 = json.dumps(doc("views/health_errors"))
           import re
           print("::notice title=steps::" + json.dumps({"fix_in_admin": "fix_sui" in ha, "restore_in_admin": "restore_sui" in ha,
