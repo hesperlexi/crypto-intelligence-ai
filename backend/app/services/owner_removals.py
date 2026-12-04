@@ -473,3 +473,68 @@ def _restore_books(rt: Any, row: dict[str, Any], lev: float | None, out: dict[st
         st["taken"] = list(st.get("taken") or []) + [row["id"]]
         db.set_setting(cls.STATE_KEY, st)
         out["challenges"].append({"who": cls.BOT_ID, "run": run, "pnl": round(pnl, 2)})
+
+
+def fix_sui_4dec(rt: Any) -> dict[str, Any]:
+    """The first restore estimated TP3 at 2R (the nearest the rules allow); the stored candles reached it, so the row
+    closed at TP3 - better than what really happened. The post and the bots say TP2, then the rest closed at TP1
+    (+1.40 % before fees, held ~1 h). The restored row, bot trade and challenge trades are set to that outcome: TP3 moved
+    to 3R (still an estimate, not reached), gross 1.40 %, closed 1 h after publication, exit 'trail'; P&L scaled to the
+    new net result, later balances shifted by the difference."""
+    from ..db import dumps, loads
+    from . import tracking
+    from .hesper import Hesper, LastStand
+    db = rt.db
+    row = db.one("SELECT * FROM signals WHERE symbol = ? AND timeframe = '15m' AND app_version = 'restored' "
+                 "ORDER BY created_at DESC LIMIT 1", (SUI,))
+    if not row:
+        return {"skipped": "no restored row"}
+    if row["status"] == "TP2" and abs(float(row["return_pct"] or 0) - SUI_BOT_MOVE) < 1e-6:
+        return {"skipped": "already fixed"}
+    old_net = float(tracking.net_pct(row))
+    entry, stop = float(row["entry"]), float(row["stop"])
+    tp3 = round(entry - 3 * (stop - entry), 6)
+    closed = int(row["created_at"]) + 3_600_000
+    cost = float(row.get("cost_pct") if row.get("cost_pct") is not None else 0.15)
+    fund = float(row.get("funding_pct") or 0.0)
+    new_net = SUI_BOT_MOVE - cost - fund
+    exit_px = entry * (1 - SUI_BOT_MOVE / 100)
+    p = loads(row["payload"], {})
+    p.setdefault("restored", {})["estimated"] = ["stop", "tp1", "tp3", "created_at", "closed_at"]
+    p["restored"]["outcome"] = "TP2 hit, rest closed at TP1 (Telegram post + bots)"
+    db.execute("UPDATE signals SET status = 'TP2', tp3 = ?, tp1_hit = 1, tp2_hit = 1, tp3_hit = 0, stop_hit = 1, "
+               "closed_at = ?, return_pct = ?, return_net_pct = ?, exit_reason = 'trail', payload = ? WHERE id = ?",
+               (tp3, closed, SUI_BOT_MOVE, new_net, dumps(p), row["id"]))
+    k = new_net / old_net if old_net else 1.0
+    out: dict[str, Any] = {"signal": row["id"], "old_net": round(old_net, 4), "new_net": round(new_net, 4), "books": []}
+    for t in db.query("SELECT * FROM bot_trades WHERE id = ?", (f"restored-{row['id'][:12]}",)):
+        diff = float(t["pnl"]) * (k - 1)
+        db.execute("UPDATE bot_trades SET pnl = pnl + ?, exit = ?, closed_at = ?, return_pct = ?, r_multiple = r_multiple * ?, "
+                   "exit_reason = 'restored (Telegram post)' WHERE id = ?",
+                   (diff, exit_px, closed, new_net, k, t["id"]))
+        info = loads(t["info"], {})
+        info["roe_pct"] = float(info.get("roe_pct") or 0) * k
+        db.execute("UPDATE bot_trades SET info = ? WHERE id = ?", (dumps(info), t["id"]))
+        b = db.one("SELECT id, state FROM bots WHERE id = ?", (t["bot_id"],))
+        if b:
+            st = loads(b["state"], {})
+            st["cash"] = float(st.get("cash", 0.0)) + diff
+            db.execute("UPDATE bots SET state = ? WHERE id = ?", (dumps(st), b["id"]))
+        db.execute("UPDATE bot_equity SET equity = equity + ? WHERE bot_id = ? AND ts >= ?", (diff, t["bot_id"], int(t["closed_at"])))
+        out["books"].append({"bot": t["bot_id"], "diff": round(diff, 2)})
+    for cls in (Hesper, LastStand):
+        tid = f"restored-{cls.BOT_ID}-{row['id'][:10]}"
+        t = db.one(f"SELECT * FROM {cls.TRADES} WHERE id = ?", (tid,))
+        if not t:
+            continue
+        diff = float(t["pnl"]) * (k - 1)
+        db.execute(f"UPDATE {cls.TRADES} SET pnl = pnl + ?, exit = ?, closed_at = ?, roi_pct = roi_pct * ?, "
+                   "balance_after = balance_after + ? WHERE id = ?", (diff, exit_px, closed, k, diff, tid))
+        db.execute(f"UPDATE {cls.TRADES} SET balance_before = balance_before + ?, balance_after = balance_after + ? "
+                   "WHERE run = ? AND closed_at > ? AND id != ?", (diff, diff, t["run"], int(t["opened_at"]), tid))
+        st = dict(db.get_setting(cls.STATE_KEY, None) or {})
+        if st and int(st.get("run") or 0) == int(t["run"]):
+            st["cash"] = float(st.get("cash", 0.0)) + diff
+            db.set_setting(cls.STATE_KEY, st)
+        out["books"].append({"who": cls.BOT_ID, "diff": round(diff, 2)})
+    return out

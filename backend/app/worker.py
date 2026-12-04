@@ -1748,6 +1748,11 @@ def tick(rt: Runtime, sink: BaseSink, budget_s: float = 600, now: int | None = N
         from .services import owner_removals as _orw
         detail["remove_waiting_ena_26nov"] = step("remove_waiting_ena_26nov", lambda: _orw.remove_waiting_and_ena_26nov(rt))
         rt.db.set_setting("remove_waiting_ena_26nov_v31", True)
+    if rt.db.get_setting("restore_sui_4dec_done", None) and not rt.db.get_setting("fix_sui_4dec_done", None):
+        from .services import owner_removals as _orf
+        res = step("fix_sui_4dec", lambda: _orf.fix_sui_4dec(rt))
+        detail["fix_sui_4dec"] = res
+        rt.db.set_setting("fix_sui_4dec_done", res or {"error": True})
     if not rt.db.get_setting("restore_sui_4dec_done", None):
         # owner, 4 Dec 2026: the 15M SUI short lost in the restart onto an older state copy, put back from the Telegram post
         from .services import owner_removals as _orr

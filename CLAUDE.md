@@ -2020,3 +2020,5 @@ held-back calls from 26 Nov on to pick rules (holdout).
   bots' +1.40 % = `sui_levels`, marked estimated). Publication candle = the 15m bar 05:45-07:45Z nearest the entry whose replay on
   stored candles closes TP2/TP3 in profit before the 08:42Z post; else nothing written. Then the 15m signal bot and Hesper / Last
   Stand get the closed trade (own sizing, later balances shifted). Payload / info `restored`. Test `tests/test_restore_sui_v37.py`.
+  `fix_sui_4dec` (once after it, setting `fix_sui_4dec_done`): the 2R TP3 estimate was reached on candles, so the row
+  closed TP3 - set back to the posted outcome (TP2, rest at TP1, +1.40 % gross, closed +1 h, TP3 = 3R estimate), books scaled.

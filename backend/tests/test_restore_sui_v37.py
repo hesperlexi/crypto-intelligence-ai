@@ -35,3 +35,27 @@ def test_restore_replays_the_call_and_books_it(monkeypatch):
     st = rt.db.get_setting(H.Hesper.STATE_KEY)
     assert st["wins"] == 1
     assert R.restore_sui_4dec(rt)["skipped"]                          # never twice
+
+
+def test_fix_sets_the_posted_outcome(monkeypatch):
+    rt = _rt()
+    start = R.SUI_FROM - 4 * STEP
+    lv = R.sui_levels()
+    e = R.SUI_ENTRY
+    # runs on to the 2R TP3 estimate: the fix must bring it back to the posted outcome (TP2, rest at TP1)
+    cs = [(0.6470, 0.6475, 0.6465, 0.6470)] * 6 + [(0.6468, 0.6470, 0.6452, e)] + \
+         [(e, e + 0.0005, lv["tp1"] - 0.0002, 0.6380), (0.6380, 0.6385, 0.6340, 0.6350), (0.6350, 0.6352, lv["tp3"] - 0.0005, 0.6290)] + \
+         [(0.6290, 0.6295, 0.6285, 0.6290)] * 6
+    _put(rt, "SUI/USDT", start, cs)
+    H.Hesper(rt).start(start)
+    out = R.restore_sui_4dec(rt)
+    assert out["status"] == "TP3"
+    before = rt.db.get_setting(H.Hesper.STATE_KEY)["cash"]
+    fx = R.fix_sui_4dec(rt)
+    row = rt.db.one("SELECT * FROM signals WHERE id = ?", (out["signal"],))
+    assert row["status"] == "TP2" and row["return_pct"] == pytest.approx(1.40) and row["tp3_hit"] == 0
+    assert fx["new_net"] < fx["old_net"]
+    assert rt.db.get_setting(H.Hesper.STATE_KEY)["cash"] < before
+    t = rt.db.one("SELECT * FROM hesper_trades WHERE exit_reason LIKE 'restored%'")
+    assert t["balance_after"] == pytest.approx(rt.db.get_setting(H.Hesper.STATE_KEY)["cash"])
+    assert R.fix_sui_4dec(rt)["skipped"]
