@@ -1,0 +1,23 @@
+name: Tidy engine state caches (manual)
+# v3.7: keep only the newest N engine-state caches (default 2) - the 10 GB cache limit evicted the newest saves.
+on:
+  workflow_dispatch:
+    inputs:
+      keep:
+        description: "how many newest copies to keep"
+        default: "2"
+permissions:
+  contents: read
+  actions: write
+jobs:
+  tidy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/caches?key=engine-state-&sort=created_at&direction=desc&per_page=20" \
+            -q '.actions_caches[] | "\(.key) \(.created_at) \(.size_in_bytes/1e6|floor)MB"' | sed 's/^/::notice title=before::/'
+          bash scripts/tidy_caches.sh "${{ github.repository }}" "${{ inputs.keep || '2' }}" | sed 's/^/::notice title=after::/'

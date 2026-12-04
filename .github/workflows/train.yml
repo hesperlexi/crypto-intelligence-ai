@@ -148,6 +148,12 @@ jobs:
         with:
           path: backend/data
           key: engine-state-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Keep only the two newest state copies
+        if: always() && steps.guard.outcome == 'success'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/tidy_caches.sh "${{ github.repository }}" 2
       - name: Daily encrypted backup of the engine state
         if: always() && steps.guard.outcome == 'success'
         working-directory: .

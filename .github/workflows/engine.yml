@@ -86,6 +86,12 @@ jobs:
         with:
           path: backend/data
           key: engine-state-${{ github.run_id }}-${{ github.run_attempt }}-1
+      - name: Keep only the two newest state copies (hour 1)
+        if: always() && steps.loop1.outputs.ticked == 'true'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/tidy_caches.sh "${{ github.repository }}" 2
       - name: Encrypted backup if the newest is older than 6 hours (hour 1)
         if: always() && steps.loop1.outputs.ticked == 'true'
         working-directory: .
@@ -108,6 +114,12 @@ jobs:
         with:
           path: backend/data
           key: engine-state-${{ github.run_id }}-${{ github.run_attempt }}-2
+      - name: Keep only the two newest state copies (hour 2)
+        if: always() && steps.loop2.outputs.ticked == 'true'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/tidy_caches.sh "${{ github.repository }}" 2
       - name: Encrypted backup if the newest is older than 6 hours (hour 2)
         if: always() && steps.loop2.outputs.ticked == 'true'
         working-directory: .
@@ -130,6 +142,12 @@ jobs:
         with:
           path: backend/data
           key: engine-state-${{ github.run_id }}-${{ github.run_attempt }}-3
+      - name: Keep only the two newest state copies (hour 3)
+        if: always() && steps.loop3.outputs.ticked == 'true'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/tidy_caches.sh "${{ github.repository }}" 2
       - name: Encrypted backup if the newest is older than 6 hours (hour 3)
         if: always() && steps.loop3.outputs.ticked == 'true'
         working-directory: .
@@ -152,6 +170,12 @@ jobs:
         with:
           path: backend/data
           key: engine-state-${{ github.run_id }}-${{ github.run_attempt }}-4
+      - name: Keep only the two newest state copies (hour 4)
+        if: always() && steps.loop4.outputs.ticked == 'true'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/tidy_caches.sh "${{ github.repository }}" 2
       - name: Encrypted backup if the newest is older than 6 hours (hour 4)
         if: always() && steps.loop4.outputs.ticked == 'true'
         working-directory: .
@@ -174,6 +198,12 @@ jobs:
         with:
           path: backend/data
           key: engine-state-${{ github.run_id }}-${{ github.run_attempt }}-5
+      - name: Keep only the two newest state copies (hour 5)
+        if: always() && steps.loop5.outputs.ticked == 'true'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/tidy_caches.sh "${{ github.repository }}" 2
       - name: Encrypted backup if the newest is older than 6 hours (hour 5)
         if: always() && steps.loop5.outputs.ticked == 'true'
         working-directory: .
@@ -188,14 +218,14 @@ jobs:
         run: |
           [ -s "$RUNNER_TEMP/engine-stop.ticks" ] || { echo "no tick in this run: nothing new to back up"; exit 0; }
           bash scripts/engine_backup.sh ensure || echo "::warning::backup failed; will retry next run"
-      - name: Tidy old state caches (keep the newest 4)
+      - name: Tidy old state caches (keep the newest 2)
         if: always()
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api "repos/${{ github.repository }}/actions/caches?key=engine-state-&sort=created_at&direction=desc&per_page=100" \
-            -q '.actions_caches[4:][] | .id' | while read -r id; do
+            -q '.actions_caches[2:][] | .id' | while read -r id; do
               gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" >/dev/null || true
             done
       # V3.0 (24 Nov 2026): GitHub skipped scheduled runs overnight (engine idle 2.5 h, no nightly training on 24 Nov).
