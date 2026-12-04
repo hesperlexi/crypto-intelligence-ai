@@ -45,7 +45,7 @@ jobs:
           bot = list(walk(doc("views/bots"), lambda o: "restored" in json.dumps(o.get("exit_reason") or "")))
           wt = list(walk(doc("views/wins_today"), lambda o: o.get("symbol") == "SUI/USDT"))
           print("::notice title=rows::" + json.dumps({"record": [[r.get("status"), r.get("return_net_pct")] for r in rec][:4],
-                "hesper": len(hes), "bots": len(bot), "wins_today": len(wt)}))
+                "hesper": [round(float(h.get("roi_pct") or 0), 1) for h in hes], "bots": [round(float(b.get("return_pct") or 0), 3) for b in bot], "wins_today": len(wt)}))
           out = {"record_restored": tr.count("Telegram post"), "record_sui": tr.count("SUI/USDT"),
                  "hesper_restored": he.count("restored"), "bots_restored": bo.count("restored"),
                  "heartbeat": str(hb.get("at") or hb.get("ts") or list(hb)[:5])}
