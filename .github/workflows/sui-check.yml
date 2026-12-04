@@ -46,6 +46,11 @@ jobs:
           wt = list(walk(doc("views/wins_today"), lambda o: o.get("symbol") == "SUI/USDT"))
           print("::notice title=rows::" + json.dumps({"record": [[r.get("status"), r.get("return_net_pct")] for r in rec][:4],
                 "hesper": [round(float(h.get("roi_pct") or 0), 1) for h in hes], "bots": [round(float(b.get("return_pct") or 0), 3) for b in bot], "wins_today": len(wt)}))
+          ha = json.dumps(doc("views/health_admin")); he2 = json.dumps(doc("views/health_errors"))
+          import re
+          print("::notice title=steps::" + json.dumps({"fix_in_admin": "fix_sui" in ha, "restore_in_admin": "restore_sui" in ha,
+                "err_fix": re.findall(r"fix_sui[^\"]{0,160}", he2)[:3], "err_restore": re.findall(r"restore_sui[^\"]{0,160}", he2)[:3],
+                "version": re.findall(r'"engine_code[^,]{0,60}|"code_sha[^,]{0,60}|"commit[^,]{0,60}', ha)[:3]}))
           out = {"record_restored": tr.count("Telegram post"), "record_sui": tr.count("SUI/USDT"),
                  "hesper_restored": he.count("restored"), "bots_restored": bo.count("restored"),
                  "heartbeat": str(hb.get("at") or hb.get("ts") or list(hb)[:5])}
