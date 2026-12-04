@@ -1722,6 +1722,11 @@ def tick(rt: Runtime, sink: BaseSink, budget_s: float = 600, now: int | None = N
         rt.db.set_setting("bots_unrecorded_v31", True)
     detail["bot_events"] = len(step("bots", lambda: BotEngine(rt).run(started)) or [])
     # Road to Rich (admin, 2 Nov 2026): Hesper's all-in demo runs - its own step and tables, after the bots
+    # v3.7 (owner, 4 Dec 2026): no challenge position may sit on a call that never reached its entry (self-healing)
+    from .services import owner_removals as _heal
+    healed = step("challenge_unfilled", lambda: _heal.heal_unfilled(rt)) or {}
+    if healed.get("open") or healed.get("members"):
+        detail["challenge_unfilled"] = healed
     hesper_events = step("hesper", lambda: hesper.Hesper(rt).run(started)) or []
     hesper_events += step("laststand", lambda: hesper.LastStand(rt).run(started)) or []    # v2.63
     detail["hesper"] = len(hesper_events)

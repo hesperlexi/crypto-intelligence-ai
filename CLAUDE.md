@@ -2000,3 +2000,7 @@ held-back calls from 26 Nov on to pick rules (holdout).
   `removed_challenge_trades`; the record call stays. Test `tests/test_remove_sol_v37.py`.
   Members' auto-trade the same (owner "fix that too"): `autopaper.entry_reached` - only rows whose record call is OPEN,
   same side, FILLED; `worker._auto_paper` refreshes each row's `call` from the record every run (analyses are cached).
+  4 Dec 2026: the SOL 3d entry was still there next morning (the removal's result was lost with a state copy while its
+  done-flag survived via the Firestore mirror). Now worker step `challenge_unfilled` (`owner_removals.heal_unfilled`, every
+  round, before `hesper`): any OPEN position in Hesper / Last Stand / CallBook / member runs whose record call is still not
+  FILLED is refunded as if never taken (copies in `removed_challenge_trades`); positions on filled calls never touched.
