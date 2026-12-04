@@ -106,6 +106,17 @@ def main():
     out["calls"] = [callinfo(i) | {"id": i} for i in sig_rows]
     for uid, st in (db.get_setting("member_stand_index", None) or {}).items() if False else []:
         pass
+    rs = db.get_setting("risk_state", None) or {}
+    out["copy_at"] = iso(int(rs.get("at") or 0)) if rs else None
+    st = db.get_setting("step_times", None)
+    try:
+        last = st[-1] if isinstance(st, list) else st
+        out["steps_last"] = {k: v for k, v in (last or {}).items() if k in ("at", "ts", "challenge_unfilled", "hesper", "laststand", "config")} \
+            if isinstance(last, dict) else str(last)[:300]
+        out["has_heal_step"] = "challenge_unfilled" in json.dumps(st)
+    except Exception as exc:
+        out["steps_last"] = str(exc)[:200]
+    out["flags"] = {k: db.get_setting(k, None) for k in ("remove_sol_3dec_v37",)}
     import traceback
     try:
         from app.runtime import Runtime  # noqa
