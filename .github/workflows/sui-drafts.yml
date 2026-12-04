@@ -1,0 +1,48 @@
+name: SUI draft probe (read-only)
+# Reads owner/telegram_drafts and prints only the 4 Dec SUI win items' numbers (closed call already posted on Telegram).
+on:
+  workflow_dispatch:
+  push:
+    branches: [coin-blocks]
+    paths: [".github/workflows/sui-drafts.yml"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q firebase-admin
+      - run: |
+          python3 - <<'PY'
+          import json, os
+          import firebase_admin
+          from firebase_admin import credentials, firestore
+          firebase_admin.initialize_app(credentials.Certificate(json.loads(os.environ["FIREBASE_SERVICE_ACCOUNT"])))
+          db = firestore.client()
+          out = []
+          for path in ("owner/telegram_drafts", "views/wins_today", "admin/engine_heartbeat"):
+              d = db.document(path).get().to_dict() or {}
+              if path == "owner/telegram_drafts":
+                  for it in d.get("items") or []:
+                      cap = it.get("caption") or ""
+                      if "SUI" in cap or "SUI" in json.dumps(it.get("card") or ""):
+                          out.append({"id": it.get("id"), "kind": it.get("kind"), "created_at": it.get("created_at"),
+                                      "card": it.get("card"), "caption": cap[:300]})
+                  out.append({"drafts_n": len(d.get("items") or [])})
+              elif path == "views/wins_today":
+                  w = json.dumps(d)
+                  out.append({"wins_today_has_sui": "SUI" in w, "keys": list(d)[:10]})
+          s = json.dumps(out, default=str)
+          for i in range(0, min(len(s), 30000), 3500):
+              print("::notice title=p" + str(i // 3500).zfill(2) + "::" + s[i:i + 3500])
+          PY
