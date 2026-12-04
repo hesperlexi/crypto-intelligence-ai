@@ -7,7 +7,8 @@ def row(sym="BTC/USDT", side=1, price=100.0, zone=(99.0, 101.0), grade="A"):
     return {"symbol": sym, "side": side, "price": price, "grade": grade,
             "plan": {"valid": True, "entry": 100.0, "entry_zone": list(zone), "stop": 96.0 if side > 0 else 104.0,
                      "targets": [{"price": 104.0 if side > 0 else 96.0}, {"price": 108.0 if side > 0 else 92.0}, {"price": 112.0 if side > 0 else 88.0}],
-                     "suggested_leverage": 5}}
+                     "suggested_leverage": 5},
+            "call": {"status": "OPEN", "fill_status": "FILLED", "side": "LONG" if side > 0 else "SHORT"}}
 
 
 def test_auto_paper_opens_once_respects_settings_and_balance(tmp_path):
@@ -87,3 +88,16 @@ def test_same_direction_cap_and_strength_sizing(tmp_path):
     assert all(abs(p["margin"] - 80) < 1e-9 for p in acc["positions"].values())                   # grade B: 0.8x
     new, res = autopaper.place(acc, {**row("XRP/USDT", side=-1), "timeframe": "1h"}, s, 1)
     assert res["action"] == "opened"                                                               # the other side is fine
+
+
+def test_auto_trade_waits_until_the_record_entry_is_reached(tmp_path):
+    # v3.7 (owner, 3 Dec 2026): a call still "waiting for entry" is never auto-traded; it is taken once it fills
+    sink = LocalSink(tmp_path)
+    now = 1_793_000_000_000
+    sink.set("auto_paper/u1", {"enabled": True, "timeframes": ["1h"]})
+    users = {"u1": {"status": "approved", "expires_at": now + 86_400_000}}
+    waiting = row()
+    waiting["call"]["fill_status"] = "PENDING"
+    assert autopaper.run(sink, {"1h": [waiting]}, now, users=users)["opened"] == 0
+    assert autopaper.run(sink, {"1h": [{**row(), "call": None}]}, now, users=users)["opened"] == 0
+    assert autopaper.run(sink, {"1h": [row()]}, now + 60_000, users=users)["opened"] == 1

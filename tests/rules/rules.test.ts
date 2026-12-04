@@ -449,18 +449,39 @@ async function main() {
     const ref = await addDoc(collection(db, "jobs"), { type: "test_push", params: { uid: "m1" }, status: "queued", created_at: NOW(), by: "m1@example.com" });
     await assertSucceeds(getDoc(ref));
   });
+  await test("my last stand: a member queues start / stop / close only for themselves; reads only their own run", async () => {
+    await seed({ ...member, "views/stand_u_m1": { json: "{}", updated_at: NOW() }, "views/stand_u_m2": { json: "{}", updated_at: NOW() } });
+    const db = as("m1", "m1@example.com");
+    const job = (type: string, params: any, by = "m1@example.com") => addDoc(collection(db, "jobs"), { type, params, status: "queued", created_at: NOW(), by });
+    await assertSucceeds(job("stand_start", { uid: "m1", amount: 100 }));
+    await assertSucceeds(job("stand_stop", { uid: "m1" }));
+    await assertSucceeds(job("stand_close", { uid: "m1", id: "abc" }));
+    await assertFails(job("stand_start", { uid: "m2", amount: 100 }));
+    await assertFails(job("stand_start", { amount: 100 }));
+    await assertFails(job("stand_start", { uid: "m1", amount: 100 }, "admin@example.com"));
+    await assertFails(job("laststand_start", { uid: "m1", amount: 100 }));
+    await assertFails(job("backtest", { uid: "m1" }));
+    const { getDoc } = await import("firebase/firestore");
+    await assertSucceeds(getDoc(doc(db, "views", "stand_u_m1")));
+    await assertFails(getDoc(doc(db, "views", "stand_u_m2")));
+    await assertSucceeds(getDoc(doc(admin(), "views", "stand_u_m2")));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore() as unknown as Firestore, "views", "stand_u_m1")));
+  });
   await test("jobs create: test_push to another uid is denied", async () => {
     await seed(member);
     await assertFails(addDoc(collection(as("m1", "m1@example.com"), "jobs"), { type: "test_push", params: { uid: "m2" }, status: "queued", created_at: NOW(), by: "m1@example.com" }));
   });
   await test("paper/{uid}_futures write", async () => {
     await seed(member);
-    await assertSucceeds(setDoc(doc(as("m1", "m1@example.com"), "paper", "m1_futures"), { id: "acc1", starting_balance: 10000, wallet: 10000, created_at: NOW(), positions: {}, position_mode: "oneway", totals: { realized: 0, fees: 0, funding: 0, count: 0, wins: 0, liquidations: 0 } }));
+    await assertSucceeds(setDoc(doc(as("m1", "m1@example.com"), "paper", "m1_futures"), { id: "acc1", starting_balance: 10000, wallet: 10000, created_at: NOW(), positions: {}, position_mode: "oneway", totals: { realized: 0, fees: 0, funding: 0, count: 0, wins: 0, liquidations: 0 }, w_day: Math.floor(Date.now() / 86_400_000), w_n: 1 }));
   });
   // ---------------------------------------------------------------- v2.14 practice accounts: $1,000 start + "Add funds"
-  const futAcc = (extra: any = {}) => ({ id: "acc1", ...newPaperFields(), wallet: 1000, created_at: NOW(), positions: {}, position_mode: "oneway",
+  // v3.7 write pacing: stored accounts carry today's count 1; the next write must carry 2
+  const TODAY = Math.floor(Date.now() / 86_400_000);
+  const W1 = { w_day: TODAY, w_n: 1 }, W2 = { w_day: TODAY, w_n: 2 };
+  const futAcc = (extra: any = {}) => ({ id: "acc1", ...newPaperFields(), ...W1, wallet: 1000, created_at: NOW(), positions: {}, position_mode: "oneway",
     totals: { realized: 0, fees: 0, funding: 0, count: 0, wins: 0, liquidations: 0 }, ...extra });
-  const spotAcc = (extra: any = {}) => ({ id: "sp1", ...newPaperFields(), cash: 1000, created_at: NOW(), positions: {}, totals: { realized: 0, fees: 0, slippage: 0, count: 0 }, ...extra });
+  const spotAcc = (extra: any = {}) => ({ id: "sp1", ...newPaperFields(), ...W1, cash: 1000, created_at: NOW(), positions: {}, totals: { realized: 0, fees: 0, slippage: 0, count: 0 }, ...extra });
   await test("paper: a new $1,000 account (futures and spot) is accepted", async () => {
     await seed(member);
     const db = as("m1", "m1@example.com");
@@ -471,34 +492,69 @@ async function main() {
     await seed({ ...member, "paper/m1_futures": futAcc({ wallet: 640.5 }), "paper/m1_spot": spotAcc(),
       "paper/m1_old": { id: "old", starting_balance: 10000, wallet: 9500, positions: {} } });
     const db = as("m1", "m1@example.com");
-    await assertSucceeds(updateDoc(doc(db, "paper", "m1_futures"), paperTopUp(futAcc({ wallet: 640.5 }), 5000, "futures", NOW())));
-    await assertSucceeds(updateDoc(doc(db, "paper", "m1_spot"), paperTopUp(spotAcc(), 1000, "spot", NOW())));
-    await assertSucceeds(updateDoc(doc(db, "paper", "m1_old"), paperTopUp({ id: "old", starting_balance: 10000, wallet: 9500 }, 1234.56, "futures", NOW())));
+    await assertSucceeds(updateDoc(doc(db, "paper", "m1_futures"), { ...paperTopUp(futAcc({ wallet: 640.5 }), 5000, "futures", NOW()), ...W2 }));
+    await assertSucceeds(updateDoc(doc(db, "paper", "m1_spot"), { ...paperTopUp(spotAcc(), 1000, "spot", NOW()), ...W2 }));
+    await assertSucceeds(updateDoc(doc(db, "paper", "m1_old"), { ...paperTopUp({ id: "old", starting_balance: 10000, wallet: 9500 }, 1234.56, "futures", NOW()), ...W1 }));   // older account: no count yet
   });
   await test("paper: a normal trade (balance changes, deposits untouched) is still accepted", async () => {
     await seed({ ...member, "paper/m1_futures": futAcc() });
-    await assertSucceeds(updateDoc(doc(as("m1", "m1@example.com"), "paper", "m1_futures"), { wallet: 900, positions: { BTCUSDT: { qty: 1 } } }));
+    await assertSucceeds(updateDoc(doc(as("m1", "m1@example.com"), "paper", "m1_futures"), { wallet: 900, positions: { BTCUSDT: { qty: 1 } }, ...W2 }));
   });
   await test("paper: deposits never go down, never exceed $1,000,000 and must match the balance", async () => {
     await seed({ ...member, "paper/m1_futures": futAcc({ deposited: 6000, deposit_count: 1, wallet: 6000 }) });
     const db = as("m1", "m1@example.com");
     const ref = doc(db, "paper", "m1_futures");
-    await assertFails(updateDoc(ref, { deposited: 5000, deposit_count: 2, wallet: 5000 }));                 // goes down
-    await assertFails(updateDoc(ref, { deposited: 1_000_001, deposit_count: 2, wallet: 1_000_001 }));       // above the cap
-    await assertFails(updateDoc(ref, { deposited: 7000, deposit_count: 2, wallet: 9000 }));                 // balance +3000 for a 1000 deposit
-    await assertFails(updateDoc(ref, { deposited: 7000, deposit_count: 1, wallet: 7000 }));                 // count not raised
-    await assertFails(updateDoc(ref, { deposited: 7000, deposit_count: 3, wallet: 7000 }));                 // two at once
-    await assertFails(updateDoc(ref, { deposit_count: 5 }));                                                // count without a deposit
-    await assertFails(updateDoc(ref, { starting_balance: 50_000 }));                                        // start rewritten
-    await assertSucceeds(updateDoc(ref, { deposited: 7000, deposit_count: 2, wallet: 7000 }));
+    await assertFails(updateDoc(ref, { deposited: 5000, deposit_count: 2, wallet: 5000, ...W2 }));                 // goes down
+    await assertFails(updateDoc(ref, { deposited: 1_000_001, deposit_count: 2, wallet: 1_000_001, ...W2 }));       // above the cap
+    await assertFails(updateDoc(ref, { deposited: 7000, deposit_count: 2, wallet: 9000, ...W2 }));                 // balance +3000 for a 1000 deposit
+    await assertFails(updateDoc(ref, { deposited: 7000, deposit_count: 1, wallet: 7000, ...W2 }));                 // count not raised
+    await assertFails(updateDoc(ref, { deposited: 7000, deposit_count: 3, wallet: 7000, ...W2 }));                 // two at once
+    await assertFails(updateDoc(ref, { deposit_count: 5, ...W2 }));                                                // count without a deposit
+    await assertFails(updateDoc(ref, { starting_balance: 50_000, ...W2 }));                                        // start rewritten
+    await assertSucceeds(updateDoc(ref, { deposited: 7000, deposit_count: 2, wallet: 7000, ...W2 }));
   });
   await test("paper: a reset may start a new $1,000 account but never a new account above $1,000,000 or with fake deposits", async () => {
     await seed({ ...member, "paper/m1_futures": futAcc({ deposited: 6000, deposit_count: 1, wallet: 6000 }) });
     const db = as("m1", "m1@example.com");
-    await assertFails(setDoc(doc(db, "paper", "m1_futures"), futAcc({ id: "acc2", starting_balance: 2_000_000, deposited: 2_000_000, wallet: 2_000_000 })));
-    await assertFails(setDoc(doc(db, "paper", "m1_futures"), futAcc({ id: "acc2", deposited: 9000 })));
-    await assertFails(setDoc(doc(db, "paper", "m1_futures"), futAcc({ id: "acc2", starting_balance: -5, deposited: -5 })));
-    await assertSucceeds(setDoc(doc(db, "paper", "m1_futures"), futAcc({ id: "acc2" })));
+    await assertFails(setDoc(doc(db, "paper", "m1_futures"), futAcc({ id: "acc2", starting_balance: 2_000_000, deposited: 2_000_000, wallet: 2_000_000, ...W2 })));
+    await assertFails(setDoc(doc(db, "paper", "m1_futures"), futAcc({ id: "acc2", deposited: 9000, ...W2 })));
+    await assertFails(setDoc(doc(db, "paper", "m1_futures"), futAcc({ id: "acc2", starting_balance: -5, deposited: -5, ...W2 })));
+    await assertFails(setDoc(doc(db, "paper", "m1_futures"), futAcc({ id: "acc2" })));                  // a reset may not restart the day's count
+    await assertSucceeds(setDoc(doc(db, "paper", "m1_futures"), futAcc({ id: "acc2", ...W2 })));
+  });
+  await test("paper pacing: the day's write count goes up by exactly one, restarts only on a new day, and stops at the limit", async () => {
+    await seed({ ...member, "paper/m1_futures": futAcc({ w_n: 7 }), "paper/m1_spot": spotAcc({ w_day: TODAY - 1, w_n: 900 }),
+      "paper/m1_full": futAcc({ w_n: 1500 }) });
+    const db = as("m1", "m1@example.com");
+    const ref = doc(db, "paper", "m1_futures");
+    await assertFails(updateDoc(ref, { wallet: 990 }));                                   // no count
+    await assertFails(updateDoc(ref, { wallet: 990, w_day: TODAY, w_n: 7 }));             // not raised
+    await assertFails(updateDoc(ref, { wallet: 990, w_day: TODAY, w_n: 1 }));             // restarted the same day
+    await assertFails(updateDoc(ref, { wallet: 990, w_day: TODAY, w_n: 9 }));             // skipped one
+    await assertFails(updateDoc(ref, { wallet: 990, w_day: TODAY + 5, w_n: 1 }));         // a day far ahead
+    await assertFails(updateDoc(ref, { wallet: 990, w_day: TODAY - 1, w_n: 1 }));         // back to yesterday
+    await assertSucceeds(updateDoc(ref, { wallet: 990, w_day: TODAY, w_n: 8 }));
+    await assertSucceeds(updateDoc(doc(db, "paper", "m1_spot"), { cash: 990, w_day: TODAY, w_n: 1 }));       // new day: starts at 1
+    await assertFails(updateDoc(doc(db, "paper", "m1_full"), { wallet: 990, w_day: TODAY, w_n: 1501 }));     // the day's limit
+  });
+  await test("paper trades: a trade record is accepted only together with a counted account write", async () => {
+    await seed({ ...member, "paper/m1_futures": futAcc(), "paper/m1_spot": spotAcc() });
+    const db = as("m1", "m1@example.com");
+    const { writeBatch } = await import("firebase/firestore");
+    await assertFails(addDoc(collection(db, "paper_futures_trades"), { uid: "m1", type: "OPEN", symbol: "BTC/USDT" }));     // on its own
+    await assertFails(addDoc(collection(db, "paper_trades"), { uid: "m1", symbol: "BTC/USDT", side: "BUY" }));
+    const b = writeBatch(db);
+    b.update(doc(db, "paper", "m1_futures"), W2);
+    b.set(doc(collection(db, "paper_futures_trades")), { uid: "m1", type: "OPEN", symbol: "BTC/USDT" });
+    await assertSucceeds(b.commit());
+    const c = writeBatch(db);
+    c.update(doc(db, "paper", "m1_spot"), W2);
+    c.set(doc(collection(db, "paper_trades")), { uid: "m1", symbol: "BTC/USDT", side: "BUY" });
+    await assertSucceeds(c.commit());
+    const d = writeBatch(db);                                                           // the futures count does not cover a spot trade
+    d.update(doc(db, "paper", "m1_futures"), { w_day: TODAY, w_n: 3 });
+    d.set(doc(collection(db, "paper_trades")), { uid: "m1", symbol: "BTC/USDT", side: "BUY" });
+    await assertFails(d.commit());
   });
   await test("paper of another uid is denied", async () => {
     await seed(member);

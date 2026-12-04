@@ -49,14 +49,14 @@ export function PositionGrid({ p, allTps = false, note }: { p: PositionFacts; al
   return (
     <div className="space-y-2">
       <dl className="grid grid-cols-3 gap-x-3 gap-y-2 sm:grid-cols-3">
-        <Cell k="PNL (USDT)" v={usd(n.pnl)} cls={tone(n.pnl)} />
-        <Cell k="ROI" v={isNum(n.roi) ? fmtPctRaw(n.roi, 2) : "—"} cls={tone(n.roi)} />
-        <Cell k="Realized PNL" v={usd(p.realized)} cls={tone(p.realized)} />
+        <Cell k="Unrealised PNL" v={usd(n.pnl)} cls={tone(n.pnl)} />
+        <Cell k="Unrealised ROI" v={isNum(n.roi) ? fmtPctRaw(n.roi, 2) : "—"} cls={tone(n.roi)} />
+        <Cell k="Realised PNL" v={usd(p.realized)} cls={tone(p.realized)} />
         <Cell k="Size (USDT)" v={usd(n.size)} />
-        <Cell k="Margin (USDT)" v={usd(n.margin)} />
+        <Cell k="Allocated (margin)" v={usd(n.margin)} />
         <Cell k="Leverage" v={`${fmtNum(p.lev, p.lev % 1 ? 1 : 0)}x`} />
         <Cell k="Entry price" v={fmtPrice(p.entry)} />
-        <Cell k="Mark price" v={isNum(p.mark) ? fmtPrice(p.mark) : "—"} />
+        <Cell k="Current price" v={isNum(p.mark) ? fmtPrice(p.mark) : "—"} />
         <Cell k="Liq. price" v={isNum(p.liq) && (p.liq as number) > 0 ? fmtPrice(p.liq) : "—"} cls="text-warn" />
       </dl>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-glass/[0.06] pt-2 text-xs">

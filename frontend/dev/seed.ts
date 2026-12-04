@@ -133,9 +133,48 @@ function publicRecord() {
   for (let i = 20; i >= 0; i--) { acc += Math.sin(i * 1.7) * 0.8 + 0.25; daily.push({ day: new Date(NOW - i * D).toISOString().slice(0, 10), cum: +acc.toFixed(2) }); }
   return { generated_at: NOW, since: t.record_since, restart: t.restart, net: true, summary: t.live.summary, open: 4,
     by_timeframe: { "15m": { closed: 9, win_rate: 0.67, total_return_pct: 2.1 }, "1h": { closed: 6, win_rate: 0.5, total_return_pct: -0.4 }, "4h": { closed: 11, win_rate: 0.64, total_return_pct: 4.9 }, "12h": { closed: 3, win_rate: 0.67, total_return_pct: 1.2 } },
-    last_7d: t.last_7d, daily,
+    last_7d: t.last_7d, daily, monthly: t.monthly,
     recent: closed.slice(0, 12).map((x) => ({ symbol: x.symbol, timeframe: x.timeframe, side: x.side, status: x.status, net_pct: x.return_pct, closed_at: x.closed_at })),
     method: "Every trade signal the engine published, followed candle by candle; results after fees." };
+}
+
+// stage 2 preview: per-day buckets + monthly records in the engine's shape (services/monthly_records.py), sample data
+const dubaiDayKey = (ms: number) => new Date(ms + 4 * H).toISOString().slice(0, 10);
+function sampleDays(sigs: any[]) {
+  const by: Record<string, any[]> = {};
+  for (const x of sigs) if (x.status !== "OPEN" && x.return_pct != null) (by[dubaiDayKey(x.closed_at)] ??= []).push(x);
+  const slim = (x: any) => ({ symbol: x.symbol, timeframe: x.timeframe, side: x.side, return_pct: x.return_pct });
+  return Object.keys(by).sort().map((d) => {
+    const xs = by[d], o: Record<string, number> = {};
+    xs.forEach((x) => { o[x.status] = (o[x.status] ?? 0) + 1; });
+    return { d, n: xs.length, w: xs.filter((x) => x.return_pct > 0).length, net: +xs.reduce((a, x) => a + x.return_pct, 0).toFixed(3),
+      roi: +xs.reduce((a, x) => a + (x.roi_pct ?? 0), 0).toFixed(2), rn: xs.length, o,
+      best: slim(xs.reduce((a, x) => (x.return_pct > a.return_pct ? x : a))), worst: slim(xs.reduce((a, x) => (x.return_pct < a.return_pct ? x : a))) };
+  });
+}
+function sampleMonthly(sigs: any[]) {
+  const cl = sigs.filter((x) => x.status !== "OPEN" && x.return_pct != null).sort((a, b) => a.closed_at - b.closed_at);
+  const grp = (xs: any[]) => { const n = xs.length, w = xs.filter((x) => x.return_pct > 0).length, t = xs.reduce((a, x) => a + x.return_pct, 0);
+    return { closed: n, wins: w, losses: n - w, win_rate: n ? w / n : null, total_net_pct: +t.toFixed(3), avg_net_pct: n ? +(t / n).toFixed(3) : null }; };
+  const pick = (x: any) => ({ symbol: x.symbol, timeframe: x.timeframe, side: x.side, net_pct: x.return_pct, roi_pct: x.roi_pct, leverage: x.leverage });
+  let acc = 0, peak = 0, dd = 0; const day: Record<string, number> = {};
+  for (const x of cl) { acc += x.return_pct; peak = Math.max(peak, acc); dd = Math.max(dd, peak - acc); day[dubaiDayKey(x.closed_at)] = +acc.toFixed(3); }
+  const key = dubaiDayKey(NOW).slice(0, 7), prev = dubaiDayKey(Date.parse(`${key}-01T00:00:00Z`) - D).slice(0, 7);
+  const tfs = [...new Set(cl.map((x) => x.timeframe))].sort();
+  const cur = { month: key, from: Date.parse(`${key}-01T00:00:00Z`) - 4 * H, method: 1, frozen: false, in_progress: true, partial_start: false, ...grp(cl),
+    avg_roi_pct: +(cl.reduce((a, x) => a + x.roi_pct, 0) / cl.length).toFixed(2), best: pick(cl.reduce((a, x) => (x.return_pct > a.return_pct ? x : a))), worst: pick(cl.reduce((a, x) => (x.return_pct < a.return_pct ? x : a))),
+    avg_hours: 9.4, max_drawdown_pct: +dd.toFixed(3), total_gross_pct: +(acc + cl.length * 0.17).toFixed(3), fees_total_pct: +(cl.length * 0.15).toFixed(2), funding_total_pct: +(cl.length * 0.02).toFixed(2), fees_avg_pct: 0.15,
+    by_timeframe: Object.fromEntries(tfs.map((tf) => [tf, grp(cl.filter((x) => x.timeframe === tf))])),
+    by_side: { LONG: grp(cl.filter((x) => x.side === "LONG")), SHORT: grp(cl.filter((x) => x.side === "SHORT")) },
+    daily: Object.keys(day).sort().map((d) => ({ day: d, cum: day[d] })) };
+  const g = (n: number, w: number, t: number) => ({ closed: n, wins: w, losses: n - w, win_rate: w / n, total_net_pct: t, avg_net_pct: +(t / n).toFixed(3) });
+  const old = { month: prev, from: Date.parse(`${prev}-24T00:00:00Z`) - 4 * H, method: 1, frozen: true, frozen_at: Date.parse(`${key}-01T06:10:00Z`), partial_start: true, ...g(31, 19, 4.87),
+    avg_roi_pct: 1.24, best: { symbol: "SOL/USDT", timeframe: "4h", side: "SHORT", net_pct: 3.41, roi_pct: 17.05, leverage: 5 }, worst: { symbol: "DOGE/USDT", timeframe: "15m", side: "SHORT", net_pct: -1.92, roi_pct: -38.4, leverage: 20 },
+    avg_hours: 14.2, max_drawdown_pct: 4.165, total_gross_pct: 11.6, fees_total_pct: 4.65, funding_total_pct: 0.53, fees_avg_pct: 0.15,
+    by_timeframe: { "15m": g(9, 5, -1.18), "1h": g(6, 4, 1.9), "4h": g(9, 5, 2.1), "12h": g(7, 5, 3.6) }, by_side: { LONG: g(3, 1, -0.9), SHORT: g(28, 18, 7.32) },
+    daily: [0.8, 2.1, 1.3, -0.6, 1.9, 3.6, 4.87].map((cum, i) => ({ day: `${prev}-${24 + i}`, cum })) };
+  return { method: "A month runs from the 1st 00:00 to the last day 24:00, Dubai time. It counts every record signal that CLOSED in that month, wins and losses alike; signals still open are not counted until they close. Result of a signal = its price result after fees (the round-trip cost and the funding paid or received), with half the position closed at target 1 and a quarter each at targets 2 and 3. A win = a result above zero after fees. ROI = that result x the leverage suggested on the signal card, which is the same as net profit / the margin put into the trade. Total = the sum of the results at equal size per signal. Largest drop = the deepest fall of the month's running total. A finished month is saved once and never recalculated.",
+    method_version: 1, timezone: "Dubai (UTC+4)", months: [cur, old] };
 }
 
 function trackRecord() {
@@ -201,12 +240,13 @@ function trackRecord() {
     min_sample: 30, sample_note: "Only 9 closed signals: too few to judge the method; results this short swing a lot.",
     basis: "Signals that closed in the last 7 days, after fees (0.15% round trip plus funding), equal size, half at TP1 and a quarter at TP2 and TP3. Unfilled calls are not counted." };
   return {
+    monthly: sampleMonthly(sigs),
     last_7d: last7,
     record_since: NOW - 2 * D, testing_since: NOW - 2 * D,
     restart: { at: NOW - 2 * D, text: "Fresh start 3 Nov 2026: real entry prices, after fees." },
     live: { summary: { closed: closed.length, win_rate: closed.filter((r) => r > 0).length / closed.length, avg_return_pct: closed.reduce((a, b) => a + b, 0) / closed.length, total_return_pct: acc,
       avg_roi_pct: accRoi / rois.length, total_roi_pct: accRoi, best_roi_pct: Math.max(...rois), worst_roi_pct: Math.min(...rois) },
-      open: sigs.filter((x) => x.status === "OPEN").length, curve, signals: sigs,
+      open: sigs.filter((x) => x.status === "OPEN").length, curve, signals: sigs, days: sampleDays(sigs),
       quality: (() => {      // v3.6 preview: the engine's whole-record figures, here from the sample rows
         const cl = sigs.filter((x) => x.status !== "OPEN"), n = cl.length, r = cl.map((x) => x.return_pct as number);
         const w = r.filter((x) => x > 0), l = r.filter((x) => x <= 0), gw = w.reduce((a, b) => a + b, 0), gl = -l.reduce((a, b) => a + b, 0);
@@ -560,6 +600,7 @@ export function seed(): Record<string, any> {
     "views/model_registry": v(modelRegistry()),
     "views/perf_lab": v(perfLab()),
     ...leaderboard(),
+    "views/stand_u_u_member": v(myStand()),
     "config/hesper": { visibility: "members", updated_at: Date.now(), by: "owner" },   // preview: members see the challenge tab
     "users/u_member_self": undefined,
     ...users(),
@@ -588,7 +629,10 @@ function botsView() {
     const start = 10_000, eq = start * (1 + ret / 100);
     const positions = Array.from({ length: open }, (_, i) => {
       const sym = ["BTC/USDT", "SOL/USDT", "ETH/USDT"][i % 3], px = PRICES[sym].p;
-      return { id: `${tf}-p${i}`, symbol: sym, side: i % 2 ? -1 : 1, qty_open: 1500 / px, entry: px * (i % 2 ? 1.004 : 0.996), lev: 12, liq: px * (i % 2 ? 1.07 : 0.93), stop: px * (i % 2 ? 1.018 : 0.982), tp_hit: i };
+      const sd = i % 2 ? -1 : 1, en = px * (i % 2 ? 1.004 : 0.996), hit = i % 3;
+      return { id: `${tf}-p${i}`, symbol: sym, side: sd, qty: (hit ? 3000 : 1500) / px, qty_open: 1500 / px, entry: en, lev: 12, liq: px * (i % 2 ? 1.07 : 0.93),
+        stop0: en * (1 - sd * 0.018), stop: hit ? en : en * (1 - sd * 0.018), targets: [en * (1 + sd * 0.018), en * (1 + sd * 0.029), en * (1 + sd * 0.043)], tp_hit: hit,
+        margin: 1500 / 12, realized: hit ? 26.4 : -0.6, opened_at: NOW - (3 + i * 5) * H, info: { timeframe: tf, grade: "A", horizon_bars: 100 } };
     });
     return { config: { id: `futures-signal-ab-${tf}`, name: `Futures signals ${g} · ${tf.toUpperCase()}`, mode: "signal", market: "futures", timeframe: tf, grades: g === "A" ? ["A"] : ["A", "B"], leverage: 20, safe_leverage: true, enabled: true, starting_balance: start },
       state: { cash: eq * 0.8, equity: eq, benchmark: start, started_at: NOW - 30 * H, updated_at: NOW - 3 * 60_000, fees_paid: trades * 3.1, funding_paid: trades * 0.4, liquidations: 0 },
@@ -596,6 +640,12 @@ function botsView() {
       stats: { trades, return_pct: ret, equity: eq, benchmark_return_pct: 0.8, open_positions: open, win_rate: trades ? 0.56 : null, profit_factor: 1.2, max_drawdown_pct: -1.4, fees_paid: trades * 3.1, funding_paid: trades * 0.4, liquidations: 0, by_exit: {} },
       trades: [], equity_curve: Array.from({ length: 40 }, (_, k) => ({ ts: NOW - (30 - k * 0.75) * H, equity: start * (1 + (ret / 100) * (k / 39) + Math.sin(k * 0.7 + ret) * 0.004), benchmark: start * (1 + 0.008 * k / 39) })) };
   });
+  // Stage 4 test bot (grade-B shorts): the 1h bot's shape with its own id, name and the test mark
+  const tb = JSON.parse(JSON.stringify(bots[1]));
+  tb.config = { ...tb.config, id: "futures-test-bshort-1h", name: "Test bot 1H · grade-B shorts", grades: "B", test_only: true, demo_only: true };
+  tb.positions = tb.positions.map((p: any) => ({ ...p, id: `tb-${p.id}`, side: -1, entry: p.entry, stop0: p.entry * 1.018, stop: p.entry * 1.018,
+    targets: [p.entry * 0.982, p.entry * 0.971, p.entry * 0.957], tp_hit: 0, liq: p.entry * 1.07, realized: -0.6, info: { ...p.info, grade: "B" } }));
+  bots.push(tb);
   const funding = Object.fromEntries(COINS.slice(0, 8).map(([s], i) => [s, { rate: 0.0001 * (1 + (i % 3)), source: "OKX" }]));
   return { bots, defaults: [], path_timeframe: "15m", funding, generated_at: NOW - 3 * 60_000 };
 }
@@ -817,6 +867,32 @@ function laststand() {
   };
 }
 
+/** Members' own Last Stand: views/stand_u_<uid> (backend services/mystand.member_view). Sample run from $100. */
+function myStand(): any {
+  const ls = laststand();
+  const k = 10;                                           // the sample Last Stand started from $10; this one from $100
+  const sc = (x: number | null) => (x == null ? x : x * k);
+  const runs = ls.runs.map((r: any) => ({ ...r, start_balance: r.start_balance * (r.run === 2 ? 4 : k), end_balance: sc(r.end_balance), peak: r.peak * (r.run === 2 ? 4 : k),
+    reason: r.run === 2 ? "stopped" : r.reason, result: r.run === 2 ? "STOPPED" : r.result }));
+  const trades = ls.trades.map((t: any) => ({ ...t, margin: t.margin * k, pnl: t.pnl * k, balance_before: t.balance_before * k, balance_after: t.balance_after * k,
+    exit_reason: t.exit_reason === "closed by admin" ? "closed by you" : t.exit_reason }));
+  const o = ls.current.open, cash = ls.current.cash * k + o.margin * k * 0.55;
+  const mk = (id: string, symbol: string, side: number, tf: string, share: number, hit: number) => {
+    const px = PRICES[symbol].p, entry = px * (1 - side * 0.006), lev = symbol.startsWith("ETH") ? 25 : 38, margin = o.margin * k * share, qty = margin * lev / entry;
+    const tg = [1, 1.6, 2.4].map((r) => entry * (1 + side * 0.012 * r));
+    return { id, symbol, timeframe: tf, side, entry, lev, qty, qty_open: hit ? qty / 2 : qty, margin, stop: hit ? entry : entry * (1 - side * 0.012), stop0: entry * (1 - side * 0.012),
+      targets: tg, tp_hit: hit, liq: entry * (1 - side * (1 / lev - 0.004)), realized: hit ? qty / 2 * Math.abs(tg[0] - entry) - margin * 0.02 : -margin * 0.02, funding: 0, fees: margin * 0.02,
+      opened_at: NOW - (hit ? 7 : 2) * H, grade: "A", horizon_bars: tf === "15m" ? 250 : 200, run_target: null, balance_before: cash, published_at: NOW - (hit ? 7 : 2) * H - 4 * 60_000 };
+  };
+  return {
+    generated_at: NOW, last: null, starts: [NOW - 5 * H], runs, trades,
+    warning: "Virtual money. Last Stand is all-or-nothing by design: most runs end in liquidation. Not a trading plan.",
+    rules: { slots: 5, risk_pct: 15, max_leverage: 50, pause_after: 2, pause_h: 4, min_start: 5, max_start: 100000, starts_per_day: 3, min_balance: 1 },
+    current: { run: 3, started_at: ls.current.started_at, start: 100, cash, goal: 1000, peak: ls.current.peak * k, trades: ls.current.trades, wins: ls.current.wins, pause_until: 0, liquidations: 0,
+      positions: [mk("ms1", "ETH/USDT", 1, "1h", 0.25, 1), mk("ms2", "SOL/USDT", -1, "15m", 0.2, 0)] },
+  };
+}
+
 /** v2.16 practice leaderboard: views/leaderboard (members), admin/leaderboard (admin JSON), owner/leaderboard (prizes). */
 function leaderboard(): Record<string, any> {
   const d = new Date(NOW + 4 * H);                 // Dubai month
@@ -835,7 +911,9 @@ function leaderboard(): Record<string, any> {
   return {
     "views/leaderboard": v({ month, label: label(month), since: NOW - 3 * D, generated_at: NOW - 20 * 60_000, min_trades: 5,
       rules: "Virtual money. Ranked by % return after deposits. Min 5 closed trades.", every_s: 3600, rows, ranked: rows.length, taking_part: 14,
-      last_winner: { month: prev, label: label(prev), winners: [{ username: "sara_k", return_pct: 27.4, trades: 12 }] }, badges: { sara_k: [prev] } }),
+      last_winner: { month: prev, label: label(prev), winners: [{ username: "sara_k", return_pct: 27.4, trades: 12 }] }, badges: { sara_k: [prev] },
+      stand: { taking_part: 4, note: "", rows: [{ rank: 1, username: "kenji_w", best_x: 6.42, runs: 4, failed: 3, running: true, trades: 19 }, { rank: 2, username: "sara_k", best_x: 3.71, runs: 3, failed: 1, running: true, trades: 12 },
+        { rank: 3, username: "mrossi", best_x: 1.48, runs: 2, failed: 2, running: false, trades: 7 }, { rank: 4, username: "aisha.r", best_x: 1.0, runs: 1, failed: 1, running: false, trades: 2 }] } }),
     "admin/leaderboard": { json: JSON.stringify({ month, label: label(month), generated_at: NOW - 20 * 60_000, min_trades: 5, rows: adminRows, winners, excluded: [] }), updated_at: NOW },
     "owner/leaderboard": { awarded: {}, excluded: [] },
   };

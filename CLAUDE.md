@@ -1863,9 +1863,10 @@ person per day but each refused job still costs it one write) - a per-member pac
   `_spot`) carries `w_day` (UTC day) + `w_n` (writes that day) via `writeShapes.pace` (`put(tx, acc, patch)` in `paper.ts` /
   `paperFutures.ts`; a reset keeps the count); a trade record is saved in a small transaction with a counted account write
   (`saveTrade`: +1 account write per trade). Client limit `PAPER_WRITES_PER_DAY` 1500; "checked at" housekeeping stops 300
-  before it. Rules unchanged in step 1. **Step 2 = draft PR #6 (`pacing-rules`): the rules enforce it (count +1, ≤ 1500 / day,
-  trade only with a counted write; rules tests pass). Merge only after members' apps have loaded step 1 (a few days), or
-  older open tabs lose practice trading until refreshed.** Still open after step 2: `user_state`, `auto_paper`, `presence`,
+  before it. Rules unchanged in step 1. **Write pacing step 2 live 2 Dec 2026** (PR #6, branch `pacing-rules`, fast-forwarded to main):
+  the rules enforce it (`pacedWrite`: count +1, ≤ 1500 / day; a trade record only with a counted account write,
+  `accountCounted`; rules tests pass). A tab opened before 29 Nov and never refreshed must be refreshed once to keep
+  practice trading. Still open after step 2: `user_state`, `auto_paper`, `presence`,
   `jobs`, `alerts`, `push_tokens`, `user_coins` have no daily cap (a full fix = one per-member counter doc touched by every
   write, which doubles member writes; or the Blaze plan).
 - **Ask Cintel v3.7 (29 Nov 2026, branch `chat-v37`):** Worker `/chat` with `stream: true` answers as server-sent events
@@ -1877,8 +1878,129 @@ person per day but each refused job still costs it one write) - a per-member pac
   = chat look (avatar rows, live text + caret, Stop, greeting, follow-up chips, bold / lists, growing input, conversation in
   sessionStorage `cia-chat-<uid>`). Engine: `ai_advisor.clean_text` also refuses `ADVICE_RE` / `FORECAST_RE` (briefing,
   coin reports, advisor notes, Guardian). Tests `tests/test_ai_text_v37.py`.
+- **No practice win message** (owner, 3 Dec 2026): the win card on Trade (`.win-toast`, `cheer` state in `TradeTerminal`) is removed; nothing shows when a practice trade closes in profit.
 - **Tabs re-arranged (owner, 29 Nov 2026, branch `tabs-v37`):** `hubs.ts` Market Intelligence = AI Intelligence · Market
   regime · Risk · News · Money flow · Coins; Opportunities = Signals · Radar · Fast radar; Portfolio = Positions & risk ·
   Trade · Community; Performance = Results · Quant desk · admin pages. Results tabs = Track record · Signal log · Demo bots;
   the practice Leaderboard moved to Community (`/community?tab=leaderboard`, tabs Posts | Leaderboard; old
   `/results?tab=leaderboard` redirects). Addresses unchanged.
+
+## Performance upgrade brief (owner, 2 Dec 2026; report = Claude Docs "Stage 1 report: why so few trades + ROI audit")
+Owner choices: investigate first, loosen a filter only on a test pass, test models (no swap, no RL / heavy deep models now),
+risk unchanged (no 0.25 % default exists in code), allocated capital = the trade's margin, monthly records public and frozen,
+Hesper entry on the Trade page, 2-3 card designs to choose from. **Stage 4 winners go live WATCH-ONLY first and are switched on
+only after the forward holdout (300 closed, ~mid-March 2027 at ~2.8 closed / day) confirms them.** Never read outcomes of
+held-back calls from 26 Nov on to pick rules (holdout).
+- Stage 1 findings (ops review 2 Dec, 26 Nov-2 Dec): 26 published (25 shorts), 270 held back - GRADE A ONLY 177, volume wall 32,
+  portfolio limit 19, bigger trend 18, costs / fees 17, BTC shock 5, sweep 2. Edge test passes on 0 of 32 coins.
+  Stage 4 tests to register: grade-B shorts 15m / 1h, TF quota 3 vs 4 / 5, volume wall alone, pooled trade-outcome model
+  (LightGBM vs CatBoost, with / without regime).
+- **Stage 2 live 2 Dec 2026 (branch `stage2-records`):** `services/monthly_records.py` (Dubai calendar months, calls CLOSED in
+  the month, net; a finished month frozen once in setting `monthly_records` 6 h after it ends (`GRACE_MS`), `METHOD` version,
+  never recalculated; running month `in_progress`; `days()` = per-Dubai-day buckets) -> `track_record.monthly`,
+  `track_record.live.days`, `public_record.monthly` (no new Firestore docs / rules). UI `components/MonthlyRecords.tsx`
+  (Results + `/record`, CSS `.mr-*`), `ResultsBoard` periods All / Today / Yesterday / 7 Days / 30 Days / 90 Days / Custom (owner wording, 2 Dec)
+  (whole Dubai days from `live.days`; `onRange` narrows the Track record list, open rows always listed). ROI wording: bot
+  trades "Price move" + "ROI on margin" (`info.roe_pct`), bot "Account return", `PositionGrid` "Unrealised PNL / ROI",
+  "Allocated (margin)", practice journal realised ROI (`roe_pct`). Tests `tests/test_monthly_records.py`; seed `sampleMonthly` / `sampleDays`.
+- **Stage 3 part 1 live 2 Dec 2026 (branch `stage3-cards`; owner picked the mix: design A for one trade, design C for lists;
+  mockups were scratch files):** `components/TradeCards.tsx` - one shape `TradeView` for any trade; `TradeCard` (A: P&L +
+  ROI on the allocated margin, 8-cell grid, `TradeRail` stop -> entry -> TP1-3, Why / What happens next / At risk now,
+  Details fold = TRADE FACTS apart from AI COMMENT + grade note) and `TradeList` (C: rows open the same body). CSS `.tcd-*`,
+  `.tcl-*` (observatory.css). Hesper Challenge + Last Stand use them (`Rich.tsx` `openView` / `pendingView` / `closedView`,
+  fixed template sentences from engine numbers, `EXIT_WORDS`; closed challenge trades store no stop / targets, so no rail).
+  `components/HesperEntry.tsx`: entry card on the Trade page (`.hx-entry`) + member route `/challenge` (`ChallengeGate`:
+  admin -> `/rich`, members only while `config/hesper.visibility` is members, else `/paper`; rules unchanged);
+  `hubs.ts` Trade tab `also: ["/challenge"]`. STILL TO DO: the same card / list on Signals, Demo bots, practice
+  positions and the Results list; then Stage 4 tests and Stage 5 consistency pass.
+- **Members' own Last Stand (owner decisions, 2 Dec 2026; NOT built yet):** each member may run a personal Last Stand
+  challenge with virtual money (Last Stand rules only - no "steady" mode; label clearly: virtual, most runs end in
+  liquidation), build AFTER the Stage 3 cards are finished, on the auto-trade path (own challenge balance beside the practice
+  account, one run per member, daily start limit; never one engine copy of `LastStand` per member - round time / free-plan
+  writes). Personal runs appear on the Community leaderboard by username only. Uses `TradeCard` / `TradeList`.
+  Owner 2 Dec: ONE personal run at a time per member (Claude's default: up to 3 starts a day unless the owner says otherwise).
+- **Stage 3 part 2 live 2 Dec 2026 (branch `stage3-part2`):** `lib/tradeViews.ts`
+  (`openTradeView`, `closedTradeView`, `copiedWhy`, `EXIT_WORDS`: engine position / closed trade -> `TradeView`; Rich.tsx
+  and Bots.tsx both use it). Demo bots: open positions = `TradeCard`, closed trades = `TradeList` (`.bot-trades`; the
+  prediction tracker keeps its table). Signal card (`TradeCall`): the 4-cell metric strip became the 8-cell `.tcd-grid`
+  (entry, current price, stop, next target, leverage, risk / reward, published, open for); everything else on the card kept.
+  Deliberately NOT converted: the Results record list (rows already open `RecordSheet` with the admin controls) and the
+  Trade terminal's position rows (they carry the close / TP-SL buttons).
+- **Members' own Last Stand live 2 Dec 2026 (branch `member-stand`, PR #7; owner "go live"):**
+  `services/mystand.py`. ONE reference book `CallBook(LastStand)` (state `standbook_state`, tables `standbook_runs/_trades`,
+  unlimited slots, sized for a fixed $1M balance, `BOOK_CHECK` False, never rests / ends; `adjust._hesper` and
+  `worker.coin_busy` include it) takes every fresh grade-A call with Last Stand leverage and exits. A member's run is a
+  ledger (`member_stand` state JSON per uid, `member_stand_runs`, `member_stand_trades`): `sync` gives the member a share
+  `k` of each position the book opens while their run is live (5 slots, one per coin, 15 % of the balance at the stop,
+  margin <= free cash, portfolio `book_check` on their own trades, 4 h rest after 2 losses); every later cash flow of the
+  book position x k (`cash_back`). A test proves a member run equals a real Last Stand to 1e-9. Differences on purpose:
+  a pullback call is joined when its limit fills; positions opened before the member's start are never joined; an
+  expired member's run keeps running but takes nothing new. One run at a time, `STARTS_PER_DAY` 3 (UTC), start 5-100,000.
+  Worker step `member_stand` (after `laststand`; `MEMBER_STAND=0` off). Jobs `stand_start` {amount} / `stand_stop` /
+  `stand_close` {id} (rules: members, params.uid == themselves; the engine takes the person from the signed email).
+  View `views/stand_u_<uid>` (private like alerts_u_; written only when changed; not on the edge), board inside
+  `views/leaderboard.stand` (usernames only, best balance multiple). Pushes open / close / run end (url `/laststand`).
+  UI: `pages/MyStand.tsx` (route `/laststand`, Trade tab), `HesperEntry.MyStandEntry` card on Trade,
+  `Leaderboard.StandBoard`. Tests `tests/test_mystand.py`, rules test "my last stand: ...". Seed `myStand()`.
+- **Stage 4 study done 2 Dec 2026 (branch `stage4-tests`; research only, no rule changed):**
+  `python -m app.research_stage4` (`research_stage4.py`, workflow `research-stage4.yml`, `research-results/results/stage4-latest.json`,
+  tests `tests/test_research_stage4.py`). 1001 unseen calls before guards; baseline = today's pipeline (grade rules, bigger
+  trend, volume wall, sweep 6 h, BTC shock 12h z1.5 6h, drift + volatility, quota 3 per timeframe and side COUNTED IN CALLS -
+  stricter than live, which counts remaining risk - loss stop 3R / 6R): 389 calls, -13.2R, DD 43.5R (4h -15.7R / 220,
+  1h -7.1R / 28, 12h +4.6R / 106, 15m +3.6R / 13). 15 registered verdicts, Holm: **nothing passes**.
+  Grade-B shorts 1h: on 1h -7.1R -> +8.9R (28 -> 124 calls, both halves, DD 12.2 -> 8.5, bootstrap 98 %) = raw PASS, FAIL
+  after Holm; added calls +0.10R, 57 % won. Grade-B shorts 15m: 13 -> 172 calls, +3.6R -> +13.5R, added +0.08R / 58 % won,
+  FAIL (drawdown 2.1 -> 11.2R, bootstrap 74 %). The "all timeframes" verdict cannot pass for either: 15m / 1h test calls
+  lie only in the later half. Volume wall removed: FAIL (-13.2 -> -14.6R, DD 49R; the calls it holds back average -0.015R) -
+  keep it. Quota 4: +58 calls at +0.18R, -13.2 -> -4.3R, INCONCLUSIVE (62 differ); quota 5: +100 calls at +0.12R, both
+  halves better, bootstrap 83 % -> FAIL. Pooled outcome model (walk-forward 30-day blocks, keeps 70 %): LightGBM -13.2 ->
+  +3.4R, DD 43.5 -> 27.4R, both halves, bootstrap 94.7 % (just under 95) -> FAIL, AUC 0.516; with regime inputs worse
+  (AUC 0.54 but -6.2R); CatBoost FAIL (80 %), CatBoost + regime FAIL. Owner rule (loosen only on a pass) -> no change.
+  Already measured forward without any switch: grade-B calls ("GRADE A ONLY") and quota-blocked calls ("PORTFOLIO LIMIT")
+  are followed in `rejected_signals`; candidates to register for the forward-holdout confirmation (300 closed, ~mid-March
+  2027): grade-B shorts 1h, grade-B shorts 15m, quota 4 / 5, the LightGBM filter (needs a shadow score on live calls first).
+- **Grade-B short TEST BOTS (owner, 2 Dec 2026, "go for 3" = demo bot only, after the Stage 4 study; branch
+  `stage4-tests`; live 2 Dec 2026, owner "go live"):** the public list and
+  the record stay grade A only on 15m / 1h. `analysis.TEST_B_SHORT_TFS` (env, default "15m,1h"; "" = off): a grade-B SELL
+  held back by "GRADE A ONLY" (decision, flags and `rejected_signals` logging unchanged) is offered as private analysis
+  field `test` {decision, grade B, kind b_short} only when `analysis.test_offer` says every later public check would pass
+  (fresh data, no news pause, safety switch readable / not paused, no opposite call running on 15m, entry guards: sweep,
+  BTC shock, capital protection; the record's portfolio quota is NOT applied - the bot has its own book limits).
+  Bots `bots.TEST_B_SHORT_BOTS` = `futures-test-bshort-1h` / `-15m` ("Test bot 1H / 15M · grade-B shorts", grades "B",
+  `test_only` + `demo_only` (own plan, no record mirror), 20x safe leverage, signal-bot exits, 200 / 250 candles), added
+  once (flag `test_b_short_v32` in MIGRATION_FLAGS; env `TEST_BOT_B_SHORT=0` skips, tests/conftest does; removing one
+  sticks). `bots.demo_view`: a `test_only` bot sees ONLY the test call (never a public or demo call); `_policy_bot` leaves
+  its grades. Demo bots page: badge "Test · not in our results". Never in the record, Results, Telegram, auto-trade,
+  Hesper / Last Stand. Compare with the 1h / 15m signal bots when the forward holdout unlocks. Tests `tests/test_b_short_bots.py`.
+- **Stage 5 first pass (live 2 Dec 2026, branch `stage4-tests`, with the test bots):** scan of 35
+  pages x 3 widths (1440 / 390 / 320, member + admin preview; scratch `scan.cjs`): no sideways scroll, no page errors, no
+  empty pages, no "undefined / NaN" text. Wording made one: "Realised / Unrealised P&L" (Trade assets said Realized),
+  "ROI" (Trade positions said ROE), "P&L" (not P/L), "Stop-loss" / "Take-profit" (Backtest, Auto-trade). Left as is on
+  purpose: "Mark price" in the exchange-style position block vs "Current price" on trade cards; the Results record list
+  and the Trade terminal's position rows keep their own layout (admin / trading controls).
+- **Stage 5 wording, part 2 (owner "2 - confirmed - go live", 2 Dec 2026, branch `price-wording`, live):** one name for the
+  live price: "Current price" (position block `PositionInfo`, Trade position drawer, Paper spot assets; "Current" in the
+  tight Trade position rows / spot table header) - "Mark price" is no longer shown. Item 1 (owner: "you decide"): the
+  Results record list and the Trade terminal's position rows KEEP their own layout (Claude's decision: the Results rows
+  open the record sheet with the admin controls and the owner has twice asked to leave Results alone; the Trade rows are
+  the working controls - TP / SL, Close 50 %, Close all - and the explaining card would push them down on phones).
+- **Live monitor** (owner, 2 Dec 2026): research tools read `frozen_copy` (nothing after the 26 Nov holdout start), so the
+  weekly check-up saw no new results. `app/live_monitor.py` (workflow `live-monitor.yml` → `research-results/results/
+  live-monitor.json`): read-only snapshot of the LIVE record (as on Results) since the record start and last 7 days - per
+  timeframe published calls (open, long / short, closed win rate / avg / total net R), calls each filter held back, each
+  bot's closed trades (count, won, P/L, avg R), `filter_off_revoked|15m`. MONITORING ONLY: never used to choose or tune
+  a rule (that would spend the holdout). Test `tests/test_live_monitor.py`.
+- **Challenges wait for the record's entry** (owner, 3 Dec 2026: a grade-A SOL call showed "waiting for entry" but Hesper /
+  Last Stand were already in it and the admin could not close it): `Hesper.candidates` takes only calls with
+  `fill_status = 'FILLED'`, fresh from `COALESCE(filled_at, created_at)` (30 min), entered at the live price (no own
+  pullback limit any more). Applies to Hesper, Last Stand, the members' book (CallBook) and so every member run. Cause:
+  calls with the nightly confirm / pullback entry rule are BUY / SELL but PENDING, and the challenges entered them at
+  market. One-time `owner_removals.remove_unfilled_sol_3dec` (flag `remove_sol_3dec_v37`): those SOL/USDT entries from
+  3 Dec (call not filled when entered) out of every challenge and member run, balances set back, copies in
+  `removed_challenge_trades`; the record call stays. Test `tests/test_remove_sol_v37.py`.
+  Members' auto-trade the same (owner "fix that too"): `autopaper.entry_reached` - only rows whose record call is OPEN,
+  same side, FILLED; `worker._auto_paper` refreshes each row's `call` from the record every run (analyses are cached).
+  4 Dec 2026: the SOL 3d entry was still there next morning (the removal's result was lost with a state copy while its
+  done-flag survived via the Firestore mirror). Now worker step `challenge_unfilled` (`owner_removals.heal_unfilled`, every
+  round, before `hesper`): any OPEN position in Hesper / Last Stand / CallBook / member runs whose record call is still not
+  FILLED is refunded as if never taken (copies in `removed_challenge_trades`); positions on filled calls never touched.

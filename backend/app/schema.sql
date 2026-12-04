@@ -622,3 +622,84 @@ CREATE TABLE IF NOT EXISTS rejected_signals (
   UNIQUE (symbol, timeframe, bar_ts)
 );
 
+
+-- Members' own Last Stand (2 Dec 2026): one reference book follows every fresh grade-A call (standbook_*); each member's
+-- run is a small ledger that holds a share of those positions (member_stand*). Virtual money only.
+CREATE TABLE IF NOT EXISTS standbook_runs (
+  run INTEGER PRIMARY KEY,
+  started_at BIGINT NOT NULL,
+  ended_at BIGINT,
+  result TEXT NOT NULL DEFAULT 'RUNNING',   -- RUNNING | SUCCESS (old goal end) | FAIL | STOPPED (v2.22, by the admin)
+  reason TEXT,                              -- goal | liquidated | busted | stopped
+  start_balance DOUBLE PRECISION NOT NULL,
+  end_balance DOUBLE PRECISION,
+  peak DOUBLE PRECISION NOT NULL,
+  trades INTEGER NOT NULL DEFAULT 0,
+  wins INTEGER NOT NULL DEFAULT 0,
+  best_trade TEXT,
+  goal_reached_at BIGINT
+);
+CREATE TABLE IF NOT EXISTS standbook_trades (
+  id TEXT PRIMARY KEY,
+  run INTEGER NOT NULL,
+  signal_id TEXT,
+  symbol TEXT NOT NULL,
+  timeframe TEXT NOT NULL,
+  side INTEGER NOT NULL,
+  leverage DOUBLE PRECISION NOT NULL,
+  opened_at BIGINT NOT NULL,
+  closed_at BIGINT NOT NULL,
+  entry DOUBLE PRECISION NOT NULL,
+  exit DOUBLE PRECISION NOT NULL,
+  qty DOUBLE PRECISION NOT NULL,
+  margin DOUBLE PRECISION NOT NULL,
+  pnl DOUBLE PRECISION NOT NULL,
+  fees DOUBLE PRECISION NOT NULL,
+  funding DOUBLE PRECISION NOT NULL,
+  roi_pct DOUBLE PRECISION,
+  exit_reason TEXT NOT NULL,
+  tp_hit INTEGER NOT NULL DEFAULT 0,
+  balance_before DOUBLE PRECISION NOT NULL,
+  balance_after DOUBLE PRECISION NOT NULL,
+  info TEXT
+);
+CREATE TABLE IF NOT EXISTS member_stand (
+  uid TEXT PRIMARY KEY,
+  state TEXT NOT NULL,
+  updated_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS member_stand_runs (
+  uid TEXT NOT NULL,
+  run INTEGER NOT NULL,
+  started_at BIGINT NOT NULL,
+  ended_at BIGINT,
+  result TEXT NOT NULL DEFAULT 'RUNNING',   -- RUNNING | FAIL | STOPPED (by the member)
+  reason TEXT,                              -- liquidated | busted | stopped
+  start_balance DOUBLE PRECISION NOT NULL,
+  end_balance DOUBLE PRECISION,
+  peak DOUBLE PRECISION NOT NULL,
+  trades INTEGER NOT NULL DEFAULT 0,
+  wins INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (uid, run)
+);
+CREATE TABLE IF NOT EXISTS member_stand_trades (
+  id TEXT PRIMARY KEY,
+  uid TEXT NOT NULL,
+  run INTEGER NOT NULL,
+  symbol TEXT NOT NULL,
+  timeframe TEXT NOT NULL,
+  side INTEGER NOT NULL,
+  leverage DOUBLE PRECISION NOT NULL,
+  opened_at BIGINT NOT NULL,
+  closed_at BIGINT NOT NULL,
+  entry DOUBLE PRECISION NOT NULL,
+  exit DOUBLE PRECISION NOT NULL,
+  margin DOUBLE PRECISION NOT NULL,
+  pnl DOUBLE PRECISION NOT NULL,
+  roi_pct DOUBLE PRECISION,
+  exit_reason TEXT NOT NULL,
+  tp_hit INTEGER NOT NULL DEFAULT 0,
+  balance_before DOUBLE PRECISION NOT NULL,
+  balance_after DOUBLE PRECISION NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_member_stand_trades_uid ON member_stand_trades (uid, closed_at);

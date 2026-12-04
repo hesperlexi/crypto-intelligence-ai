@@ -38,6 +38,7 @@ from .services import market_data, market_intel, market_regime, risk_state, turn
 from .services import perf_lab
 from .services import market_extras
 from .services import coin_scorecard
+from .services import mystand
 from .services import ai_advisor, alerts, sentiment, analysis, autopaper, backtests, health, market, market_insights, membership, news, radar, telegram, replay, scanner, tracking, training
 from .services.bots import DEFAULT_BOTS, BotEngine
 from .services.runtime import USER, Runtime
@@ -191,7 +192,7 @@ def _policy_bot(b: dict[str, Any]) -> dict[str, Any]:
     if b.get("mode") == "decision" and tf in ("15m", "1h", "4h"):
         b = {**b, "max_hold_bars": _HOLD[tf]}
     # v2.40: 15m signals are public for grades A+B, but the 15m bot stays grade A (owner unchanged)
-    if b.get("mode") == "decision" and (tf in A_ONLY_TFS or tf == "15m"):
+    if b.get("mode") == "decision" and (tf in A_ONLY_TFS or tf == "15m") and not b.get("test_only"):
         b = {**b, "grades": "A", "name": str(b.get("name") or "").replace("grades A+B", "grade A")}
     return b
 
@@ -361,7 +362,7 @@ def coin_busy(rt: Runtime, sym: str) -> bool:
         st = loads(r["state"], {}) or {}
         if any(q.get("symbol") == sym for q in (st.get("positions") or []) + (st.get("pending") or [])):
             return True
-    for c in hesper.CHALLENGES:            # v2.63: Hesper Challenge and Last Stand
+    for c in (*hesper.CHALLENGES, mystand.CallBook):            # v2.63: Hesper Challenge and Last Stand; members' book
         hs = rt.db.get_setting(c.STATE_KEY, None) or {}
         if any(q.get("symbol") == sym for q in (hs.get("positions") or []) + (hs.get("pending") or [])):
             return True
@@ -428,8 +429,8 @@ MIGRATION_FLAGS = (
     "public_1d3d_v212", "reset_v1_done", "bots_lev20_v23", "reset_15m_v23", "members_practice_v23", "reset_15m_v23b",
     "bots_spotcap_v23", "bots_cleanup_v22", "fresh_start_v2", "tracking_be_v23b", "scalping_since_nov1",
     "scalp_backfill_v1", "honest_record_v213", "fresh_restart_v214", "fresh_restart_v218",
-    "coins_growth_v216", "test_tp08_v240", "exclude_15m_b_v242", "mstr_v249", "anthropic_v265", "silver_v269", "mexc_clean_v269",
-    "fresh_restart_v3", "restore_hesper_v3", "auto_limits_10_v31", "remove_xmr_v31", "bots_unrecorded_v31", "bots_unrecorded_trades_v31", "remove_anthropic_25nov_v31", "remove_paxg_bot_24nov_v31", "remove_waiting_ena_26nov_v31",
+    "coins_growth_v216", "test_tp08_v240", "test_b_short_v32", "exclude_15m_b_v242", "mstr_v249", "anthropic_v265", "silver_v269", "mexc_clean_v269",
+    "fresh_restart_v3", "restore_hesper_v3", "auto_limits_10_v31", "remove_xmr_v31", "bots_unrecorded_v31", "bots_unrecorded_trades_v31", "remove_anthropic_25nov_v31", "remove_paxg_bot_24nov_v31", "remove_waiting_ena_26nov_v31", "remove_sol_3dec_v37",
 )
 MIGRATIONS_DOC = "admin/migrations"
 MIGRATIONS_RECHECK_MS = 6 * 3_600_000      # Firestore is read again at most this often while a flag is missing locally
@@ -919,6 +920,16 @@ def sync_config(rt: Runtime, sink: BaseSink) -> dict[str, Any]:
                 sink.set("config/bots", {**doc, "bots": doc["bots"] + [nb], "updated_at": now_ms()})
                 notes["test_tp08_v240"] = [nb["id"]]
         rt.db.set_setting("test_tp08_v240", True)
+    # Stage 4 follow-up (owner, 2 Dec 2026, option 3): add the grade-B short test bots once (removing one later sticks)
+    if not rt.db.get_setting("test_b_short_v32", False) and os.environ.get("TEST_BOT_B_SHORT", "1") != "0":
+        from .services.bots import TEST_B_SHORT_BOTS
+        doc = sink.get("config/bots") or {}
+        if isinstance(doc.get("bots"), list):
+            add = [dict(b) for b in TEST_B_SHORT_BOTS if not any(x.get("id") == b["id"] for x in doc["bots"])]
+            if add:
+                sink.set("config/bots", {**doc, "bots": doc["bots"] + add, "updated_at": now_ms()})
+                notes["test_b_short_v32"] = [b["id"] for b in add]
+        rt.db.set_setting("test_b_short_v32", True)
     # v2.14 fresh restart (owner decision, 3 Nov 2026: "delete permanently", wins and losses alike): the record, bot
     # books, Hesper and their side tables are deleted and restart now (app/fresh_restart_v214.py). It also replaces the
     # v2.13 honest-record restart (flag honest_record_v213 is set by it, so the record restarts once, not twice).
@@ -1172,6 +1183,13 @@ def run_job(rt: Runtime, job: dict[str, Any], deadline: float, sink: BaseSink | 
             except Exception:
                 pass
         return res
+    if kind in mystand.JOBS:
+        # members' own Last Stand (2 Dec 2026): the person who queued it, identified by the job's signed email
+        uid = job.get("_owner_uid")
+        if job.get("_admin") and not uid and sink is not None:
+            uid = sink.uid_for_email(str(job.get("by") or "").strip().lower())
+        users = load_users(rt, sink)[0] if sink is not None else {}
+        return mystand.job(rt, sink, kind, uid, p, users.get(uid), uid in users)
     if kind == "guardian_dismiss":
         # v2.19: admin only (job creator's email), like adjust_signal; nothing about the call changes
         if not job.get("_admin"):
@@ -1255,7 +1273,7 @@ def process_jobs(rt: Runtime, sink: BaseSink, deadline: float) -> int:
             result = run_job(rt, job, deadline, sink)
             sink.set(f"jobs/{jid}", {"status": "done", "json": dumps(result), "finished_at": now_ms()}, merge=True)
         except Exception as exc:
-            plain = job.get("type") in ("adjust_signal", "guardian_dismiss", "hold_signal", "hesper_new_run", "hesper_start_run", "laststand_start", "laststand_close", "laststand_stop") and isinstance(exc, (PermissionError, ValueError))
+            plain = job.get("type") in ("adjust_signal", "guardian_dismiss", "hold_signal", "hesper_new_run", "hesper_start_run", "laststand_start", "laststand_close", "laststand_stop", *mystand.JOBS) and isinstance(exc, (PermissionError, ValueError))
             if not plain:
                 log.exception("job %s failed", jid)
             # adjust_signal refusals carry a plain-language reason for the admin (no exception class name)
@@ -1690,6 +1708,11 @@ def tick(rt: Runtime, sink: BaseSink, budget_s: float = 600, now: int | None = N
         from .services import owner_removals as _orw
         detail["remove_waiting_ena_26nov"] = step("remove_waiting_ena_26nov", lambda: _orw.remove_waiting_and_ena_26nov(rt))
         rt.db.set_setting("remove_waiting_ena_26nov_v31", True)
+    if not rt.db.get_setting("remove_sol_3dec_v37", False):
+        # owner, 3 Dec 2026: the SOL entry the challenges took while the record still waited for its entry
+        from .services import owner_removals as _ors
+        detail["remove_sol_3dec"] = step("remove_sol_3dec", lambda: _ors.remove_unfilled_sol_3dec(rt))
+        rt.db.set_setting("remove_sol_3dec_v37", True)
     if not rt.db.get_setting("bots_unrecorded_trades_v31", False):
         # one-time (owner, 25 Nov 2026): the trades closed by the cleanup below never belonged in the bot books
         detail["bots_unrecorded_removed"] = step("bots_unrecorded_removed", lambda: BotEngine(rt).remove_unrecorded_trades())
@@ -1699,9 +1722,17 @@ def tick(rt: Runtime, sink: BaseSink, budget_s: float = 600, now: int | None = N
         rt.db.set_setting("bots_unrecorded_v31", True)
     detail["bot_events"] = len(step("bots", lambda: BotEngine(rt).run(started)) or [])
     # Road to Rich (admin, 2 Nov 2026): Hesper's all-in demo runs - its own step and tables, after the bots
+    # v3.7 (owner, 4 Dec 2026): no challenge position may sit on a call that never reached its entry (self-healing)
+    from .services import owner_removals as _heal
+    healed = step("challenge_unfilled", lambda: _heal.heal_unfilled(rt)) or {}
+    if healed.get("open") or healed.get("members"):
+        detail["challenge_unfilled"] = healed
     hesper_events = step("hesper", lambda: hesper.Hesper(rt).run(started)) or []
     hesper_events += step("laststand", lambda: hesper.LastStand(rt).run(started)) or []    # v2.63
     detail["hesper"] = len(hesper_events)
+    # members' own Last Stand (2 Dec 2026): one reference book + each member's small ledger (services/mystand.py)
+    if mystand.ENABLED:
+        detail["member_stand"] = step("member_stand", lambda: mystand.tick(rt, sink, started, load_users(rt, sink)[0]))
     if hesper_events:            # v2.30: the admin (and members when the challenge is shown to them) get a push
         detail["hesper_push"] = step("hesper_push", lambda: sink.send_push(
             hesper.push_messages(hesper_events, hesper_members(rt, sink, force=True))))
@@ -1877,6 +1908,11 @@ def tick(rt: Runtime, sink: BaseSink, budget_s: float = 600, now: int | None = N
 def _auto_paper(rt: Runtime, sink: BaseSink, analyses: dict[tuple[str, str], dict]) -> dict[str, Any]:
     """New futures signals into the paper accounts of members who switched auto-trading on."""
     rows = {tf: views.futures(rt, tf, analyses)["rows"] for tf in views.FUTURES_TIMEFRAMES if any(k[1] == tf for k in analyses)}
+    # v3.7: the record's call as it is NOW (an analysis may be cached from before its entry filled)
+    for tf, rs_ in rows.items():
+        for r in rs_:
+            if r.get("side") in (1, -1):
+                r["call"] = tracking.current_call(rt.db, r["symbol"], tf)
     rs = risk_state.current(rt.db)
     # audit F-02: a stale / missing risk state is passed as UNKNOWN (half size), never left out
     r = autopaper.run(sink, rows, users=load_users(rt, sink)[0], risk=(rs or {}).get("state") or "UNKNOWN")

@@ -57,6 +57,10 @@ _HOLD = {"15m": 250, "1h": 200, "4h": 100, "12h": 30, "1d": 30, "3d": 30}     # 
 
 def demo_view(a: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
     """v2.8: a demo-only bot sees the call held back from the public list (analysis `demo`), others the public one."""
+    if cfg.get("test_only"):
+        # Stage 4 test bot: ONLY the held-back test call (analysis `test`); never a public or a demo call
+        t = a.get("test")
+        return {**a, "decision": t["decision"], "grade": t["grade"]} if t else {**a, "decision": "NO TRADE", "grade": None}
     d = a.get("demo") if cfg.get("demo_only") else None
     return {**a, "decision": d["decision"], "grade": d["grade"]} if d else a
 
@@ -95,6 +99,20 @@ TEST_TP08_15M = {"id": "futures-test-tp08-15m", "name": "Test bot 15M · grade A
                  "leverage": 20.0, **_FUT}
 
 
+# Stage 4 follow-up (owner, 2 Dec 2026, option 3 "demo bot only"): the study's strongest lead - grade-B SHORT calls on
+# 1h and 15m - runs on labelled test bots with virtual money. Never public, never in the record (analysis `test`).
+# `demo_only` keeps them on their own plan (no record call exists to mirror); the signal bots' exits and time limits.
+def _test_b_short(tf: str) -> dict[str, Any]:
+    return {"id": f"futures-test-bshort-{tf}", "name": f"Test bot {tf.upper()} · grade-B shorts", "enabled": True,
+            "mode": "decision", "timeframe": tf, "symbols": "all", "starting_balance": 10_000.0,
+            "risk_per_trade_pct": 1.0, "max_position_pct": 20.0, "max_open_positions": 6, "allow_short": True,
+            "pending_bars": 6, "max_hold_bars": _HOLD[tf], "reset_token": "v32b", "grades": "B", "demo_only": True,
+            "test_only": True, "leverage": 20.0, **_FUT}
+
+
+TEST_B_SHORT_BOTS = [_test_b_short("1h"), _test_b_short("15m")]
+
+
 def _sig_bot(tf: str, futures: bool) -> dict[str, Any]:
     base = {"id": f"{'futures-' if futures else ''}signal-ab-{tf}",
             "name": f"{'Futures' if futures else 'Spot'} signal bot {tf.upper()} · grades A+B", "enabled": True,
@@ -130,7 +148,7 @@ FIELDS = {"name": str, "enabled": bool, "mode": str, "timeframe": str, "symbols"
           "max_open_positions": int, "allow_short": bool, "pending_bars": int, "max_hold_bars": int,
           "position_pct": float, "min_probability": float, "reset_token": str, "market": str, "leverage": float,
           "safe_leverage": bool, "confident_only": bool, "grades": str, "edge_sizing": bool, "max_same_side": int,
-          "demo_only": bool, "tp1_only": bool, "tp1_r": float}
+          "demo_only": bool, "tp1_only": bool, "tp1_r": float, "test_only": bool}
 
 
 def clean_config(raw: dict[str, Any]) -> dict[str, Any]:

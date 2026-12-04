@@ -1,3 +1,4 @@
+import HesperEntry, { MyStandEntry } from "../components/HesperEntry";
 import { useState } from "react";
 import { useMarkVisited } from "../components/Premium";
 import { PageHeader } from "../components/kit";
@@ -14,6 +15,8 @@ export default function Paper() {
   return (
     <div className="space-y-3">
       <PageHeader title="Trade" sub={<Badge tone="warn">Practice account</Badge>} phoneSub />
+      <HesperEntry />
+      <MyStandEntry />
       <TradeTerminal />
     </div>
   );
@@ -65,8 +68,8 @@ function SpotPaper() {
               <Stat label="Equity" value={`$${fmtNum(d.equity)}`} sub={`started with $${fmtNum(d.account.starting_balance)}`} />
               <Stat label="Return" value={fmtPctRaw(d.return_pct)} className={tone(d.return_pct)} />
               <Stat label="Cash" value={`$${fmtNum(d.cash)}`} />
-              <Stat label="Unrealized P&L" value={`$${fmtNum(d.unrealized_pnl)}`} className={tone(d.unrealized_pnl)} />
-              <Stat label="Realized P&L" value={`$${fmtNum(d.realized_pnl)}`} className={tone(d.realized_pnl)} sub="net of fees" />
+              <Stat label="Unrealised P&L" value={`$${fmtNum(d.unrealized_pnl)}`} className={tone(d.unrealized_pnl)} />
+              <Stat label="Realised P&L" value={`$${fmtNum(d.realized_pnl)}`} className={tone(d.realized_pnl)} sub="net of fees" />
               <Stat label="Fees / slippage paid" value={`$${fmtNum(d.fees)} / $${fmtNum(d.slippage)}`} />
             </div>
             <div className="mt-4 rounded-md border border-line bg-raised/40 p-3 text-sm">
@@ -149,7 +152,7 @@ function SpotPositions({ d, onClose }: { d: any; onClose: (symbol: string, qty: 
                 <div className="text-right"><div className={`num text-lg ${tone(p.u)}`}>${fmtNum(p.u)}</div><div className={`num text-xs ${tone(p.u)}`}>{fmtPctRaw(p.pct)}</div></div>
               </div>
               <dl className="mt-3 grid grid-cols-1 gap-y-1.5 border-t border-glass/[0.06] pt-2.5 text-xs">
-                {([["Avg price", fmtPrice(p.avg_price)], ["Mark price", fmtPrice(p.mark)], ["Value", `$${fmtNum(p.value)}`]] as const).map(([k, v]) => (
+                {([["Avg price", fmtPrice(p.avg_price)], ["Current price", fmtPrice(p.mark)], ["Value", `$${fmtNum(p.value)}`]] as const).map(([k, v]) => (
                   <div key={k} className="flex items-baseline justify-between gap-2"><dt className="text-mute">{k}</dt><dd className="num text-right">{v}</dd></div>
                 ))}
               </dl>
@@ -158,7 +161,7 @@ function SpotPositions({ d, onClose }: { d: any; onClose: (symbol: string, qty: 
           ))}
         </div>
         <div className="hidden overflow-x-auto sm:block"><table className="grid-table">
-          <thead><tr><th>Asset</th><th className="text-right">Quantity</th><th className="text-right">Avg price</th><th className="text-right">Mark</th><th className="text-right">Value</th><th className="text-right">Unrealized</th><th className="text-right">%</th><th /></tr></thead>
+          <thead><tr><th>Asset</th><th className="text-right">Quantity</th><th className="text-right">Avg price</th><th className="text-right">Current</th><th className="text-right">Value</th><th className="text-right">Unrealized</th><th className="text-right">%</th><th /></tr></thead>
           <tbody>{rows.map((p: any) => (
             <tr key={p.symbol}><td className="font-medium">{p.symbol}</td><td className="num text-right">{fmtNum(p.qty, 6)}</td><td className="num text-right">{fmtPrice(p.avg_price)}</td><td className="num text-right">{fmtPrice(p.mark)}</td>
               <td className="num text-right">${fmtNum(p.value)}</td><td className={`num text-right ${tone(p.u)}`}>${fmtNum(p.u)}</td><td className={`num text-right ${tone(p.u)}`}>{fmtPctRaw(p.pct)}</td>

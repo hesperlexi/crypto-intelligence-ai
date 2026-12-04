@@ -1,3 +1,4 @@
+import { ChallengeGate } from "./components/HesperEntry";
 import { onAuthStateChanged, signInWithPopup, signOut, User } from "firebase/auth";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import CoinSearch from "./components/CoinSearch";
@@ -63,6 +64,7 @@ const Settings = page(() => import("./pages/Settings"));
 const Signals = page(() => import("./pages/Signals"));
 const Users = page(() => import("./pages/Users"));
 const Rich = page(() => import("./pages/Rich"));
+const MyStand = page(() => import("./pages/MyStand"));
 const Guardian = page(() => import("./pages/Guardian"));
 const Lab = page(() => import("./pages/Lab"));
 const Command = page(() => import("./pages/Command"));
@@ -380,6 +382,8 @@ function Shell({ user }: { user: User }) {
             <Route path="/alerts" element={<Alerts />} />
             <Route path="/health" element={<AdminOnly><Health /></AdminOnly>} />
             <Route path="/rich" element={<AdminOnly><Rich /></AdminOnly>} />
+            <Route path="/challenge" element={<ChallengeGate><Rich /></ChallengeGate>} />
+            <Route path="/laststand" element={<MyStand />} />
             <Route path="/guardian" element={<AdminOnly><Guardian /></AdminOnly>} />
             <Route path="/lab" element={<AdminOnly><Lab /></AdminOnly>} />
             <Route path="/settings" element={<Settings />} />

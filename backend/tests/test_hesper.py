@@ -126,21 +126,19 @@ def test_only_fresh_public_grade_a_calls_best_first(quiet):
     assert len(st["positions"]) == 1 and not st["pending"] and st["positions"][0]["symbol"] == "BNB/USDT"
 
 
-def test_pullback_call_waits_as_a_limit_and_counts_as_the_one_trade(quiet):
+def test_call_waiting_for_entry_is_not_taken_until_the_record_fills_it(quiet):
+    # v3.7 (owner, 3 Dec 2026): a call the record is still waiting on is never entered by the challenge
     rt = _rt()
     _put(rt, "BTC/USDT", NOW - 8 * STEP, [101.0] * 8)
-    _call(rt.db, "p1", decision="BUY ON PULLBACK", entry=100.0, stop=98.0, fill="PENDING")
-    _call(rt.db, "x", symbol="ETH/USDT", conf=0.1)
-    _put(rt, "ETH/USDT", NOW - 8 * STEP, [100.0] * 8)
+    _call(rt.db, "p1", decision="SELL", side=-1, entry=101.0, stop=103.0, tps=(99.0, 98.0, 97.0), fill="PENDING")
     H.Hesper(rt).run(NOW)
     st = _state(rt)
-    assert not st["positions"] and len(st["pending"]) == 1 and st["pending"][0]["limit"] == 100.0
-    assert st["cash"] == pytest.approx(H.START_BALANCE - st["pending"][0]["reserved"])
-    # the limit fills on the next candles; no second trade meanwhile
-    _put(rt, "BTC/USDT", NOW, [(101, 101.1, 99.9, 100.2)])
-    H.Hesper(rt).run(NOW + 2 * STEP)
+    assert not st["positions"] and not st["pending"] and "p1" not in (st.get("taken") or [])
+    # the record reaches the entry: taken at the live price on the next cycle
+    rt.db.execute("UPDATE signals SET fill_status = 'FILLED', filled_at = ? WHERE id = 'p1'", (NOW + STEP,))
+    H.Hesper(rt).run(NOW + STEP + 60_000)
     st = _state(rt)
-    assert len(st["positions"]) == 1 and st["positions"][0]["entry"] == 100.0 and not st["pending"]
+    assert len(st["positions"]) == 1 and st["positions"][0]["side"] == -1 and not st["pending"]
 
 
 def test_target_exits_follow_the_bots_rules_and_1000_is_a_milestone_not_an_end(quiet):

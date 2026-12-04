@@ -1,6 +1,7 @@
 // Public track record: every trade signal since launch with its real outcome, the models' results on past data
 import { PnlGradients } from "./PnlGradients";
-import ResultsBoard from "./ResultsBoard";
+import ResultsBoard, { dubaiDay, type DayRange } from "./ResultsBoard";
+import MonthlyRecords from "./MonthlyRecords";
 // they never trained on (a labelled simulation), and the demo bots. Readable without an account.
 import { Segmented, TabStrip } from "./kit";
 import { AdjustHistory, UpdatedBadge } from "./SignalAdjust";
@@ -79,6 +80,7 @@ export default function TrackRecord({ compact = false }: { compact?: boolean }) 
   const v = useApi<any>("/track-record");
   const [tab, setTab] = useState<"live" | "tested" | "bots">("live");
   const [show, setShow] = useState<"all" | "running" | "waiting" | "closed">("all");
+  const [range, setRange] = useState<DayRange | null>(null);
   const [detail, setDetail] = useState<string | null>(null);   // row key; the row is looked up again when the view refreshes
   const pro = useIsPro();
   const admin = useIsAdmin();
@@ -98,7 +100,10 @@ export default function TrackRecord({ compact = false }: { compact?: boolean }) 
   // v2.22 (owner, 14 Nov 2026): open and closed calls apart - Running / Waiting entry / Closed / All
   const stOf = (x: any) => (x.status === "OPEN" ? (x.fill_status === "PENDING" ? "waiting" : "running") : "closed");
   const cnt = (k: string) => sigs.filter((x) => stOf(x) === k).length;
-  const rows = show === "all" ? sigs : sigs.filter((x) => stOf(x) === show);
+  // stage 2: the period chosen on the board also narrows the list (closed signals by their closing day, Dubai time;
+  // open signals always stay - they are "now")
+  const inRange = (x: any) => !range || stOf(x) !== "closed" || !isNum(x.closed_at) || (dubaiDay(x.closed_at) >= range[0] && dubaiDay(x.closed_at) <= range[1]);
+  const rows = (show === "all" ? sigs : sigs.filter((x) => stOf(x) === show)).filter(inRange);
   const keyOf = (x: any) => `${x.symbol}|${x.timeframe}|${x.created_at}`;
   const shown = detail ? sigs.find((x) => keyOf(x) === detail) : null;
   const rowProps = (x: any) => ({
@@ -122,7 +127,7 @@ export default function TrackRecord({ compact = false }: { compact?: boolean }) 
           </p>
         </div>
       ) : !compact ? (
-        <ResultsBoard d={d} sigs={sigs} roi={roi} admin={admin} avgTested={avgTested} proven={edge.length} />
+        <ResultsBoard d={d} sigs={sigs} roi={roi} admin={admin} avgTested={avgTested} proven={edge.length} onRange={setRange} />
       ) : (
         /* the statement: one lead figure, the curve beside it, the supporting facts underneath */
         <section className="panel panel-hero p-0" aria-label="Track record statement">
@@ -148,6 +153,7 @@ export default function TrackRecord({ compact = false }: { compact?: boolean }) 
         </section>
       )}
       {!compact && fresh && d.last_7d && <Last7 r={d.last_7d} />}
+      {!compact && <MonthlyRecords data={d.monthly} />}
       {d.excluded_tests?.map((x: any) => (
         <p key={`${x.timeframe}${x.grade}`} className="px-1 text-xs text-mute">
           {x.timeframe.toUpperCase()} grade {x.grade} was tested {fmtDate(x.from)}–{fmtDate(x.to)} and stopped; its {x.calls} call{x.calls === 1 ? "" : "s"} ({x.wins} won, {x.losses} lost{isNum(x.total_net_pct) ? `, ${x.total_net_pct > 0 ? "+" : ""}${x.total_net_pct.toFixed(1)}% in total after fees` : ""}{x.open ? `, ${x.open} still open` : ""}) are not counted. They stay in the Signal log.
@@ -172,6 +178,7 @@ export default function TrackRecord({ compact = false }: { compact?: boolean }) 
                     options={[["all", `All ${sigs.length}`], ["running", `Running ${cnt("running")}`], ["waiting", `Waiting entry ${cnt("waiting")}`], ["closed", `Closed ${cnt("closed")}`]] as const} />
                 </div>
               )}
+              {range && sigs.length > 0 && <p className="px-3 pt-2 text-xs text-mute">Closed signals of the chosen period ({range[0] === range[1] ? range[0] : `${range[0]} to ${range[1]}`}, Dubai time). Open signals are always listed.</p>}
               {sigs.length > 0 && !rows.length && <p className="p-4 text-sm text-mute">Nothing here right now.</p>}
               {!rows.length ? (sigs.length ? null : <p className="p-4 text-sm text-mute">No trade signals yet.</p>) : (<>
                 {/* phones: one card per signal, the result on margin up front */}

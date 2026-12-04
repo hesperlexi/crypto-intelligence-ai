@@ -275,8 +275,14 @@ def _hesper(rt: Any, method: str, *args: Any) -> int:
         from .hesper import CHALLENGES
     except Exception:
         return 0
+    books = list(CHALLENGES)
+    try:
+        from .mystand import CallBook  # members' own Last Stand: the reference book holds the call too
+        books.append(CallBook)
+    except Exception:
+        pass
     n = 0
-    for c in CHALLENGES:              # v2.63: the Hesper Challenge and Last Stand may both hold the call
+    for c in books:                   # v2.63: the Hesper Challenge and Last Stand may both hold the call
         try:
             n += int(getattr(c(rt), method)(*args) or 0)
         except Exception:

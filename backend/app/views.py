@@ -401,6 +401,10 @@ def track_record(rt: Runtime, bot_report: dict[str, Any] | None = None, limit: i
                        "tested": "Walk-forward test: the models are trained only on data before each test period and then "
                                  "scored on the following period, which they never saw. A simulation, not live results."}}
     out["achievements"] = achievements(rt, out, bot_report)
+    # stage 2 (2 Dec 2026): monthly records (finished months frozen once) + per-day buckets for the period switch
+    from .services import monthly_records
+    out["monthly"] = monthly_records.public(monthly_records.months(rt, now_ms()))
+    out["live"]["days"] = monthly_records.days(rt)
     out["last_7d"] = recent_summary(rt)            # v2.16: Results "Last 7 days" card (same numbers as the Telegram card)
     return out
 
@@ -500,6 +504,7 @@ def public_record(tr: dict[str, Any]) -> dict[str, Any]:
                         "net_pct": x.get("return_pct"), "closed_at": x.get("closed_at")}
                        for x in sorted(closed, key=lambda x: x.get("closed_at") or 0, reverse=True)[:30]],
             "withdrawn": tr.get("withdrawn"), "excluded_tests": tr.get("excluded_tests"),
+            "monthly": tr.get("monthly"),
             "method": ((tr.get("method") or {}).get("live"))}
 
 

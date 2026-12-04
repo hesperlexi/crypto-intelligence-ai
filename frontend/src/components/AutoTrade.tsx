@@ -77,7 +77,7 @@ export default function AutoTrade() {
             <select className="input mt-1" value={s.grades} onChange={(e) => setS({ ...s, grades: e.target.value })}>
               <option value="AB">Grade A and B (more trades)</option><option value="A">Grade A only (strongest)</option>
             </select></label>
-          <label className="block"><span className="text-xs text-mute">Take profit at</span>
+          <label className="block"><span className="text-xs text-mute">Take-profit at</span>
             <select className="input mt-1" value={s.take} onChange={(e) => setS({ ...s, take: e.target.value })}>
               <option value="tp1">Target 1 (quick, more wins)</option><option value="tp2">Target 2 (balanced)</option><option value="tp3">Target 3 (let it run)</option>
             </select></label>

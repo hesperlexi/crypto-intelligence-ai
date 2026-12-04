@@ -2,7 +2,7 @@
 // No line or bar charts: the record read like a statement - the lead figure with a period switch (all results / last 7
 // days), a win-rate ring, how every closed signal ended (one stacked bar + a table of outcomes) and the recent form as
 // tiles. Same data as before (views/track_record: summary, last_7d, the rows; after fees), nothing new read.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { base, fmtDate, isNum } from "../lib/format";
 import { Segmented } from "./kit";
 import { CoinAvatar } from "./Polish";
@@ -17,43 +17,62 @@ const OUTCOMES = [
 ] as const;
 
 type Row = any;
-type Period = "all" | "today" | "week" | "7d" | "30d";
-const PERIOD_LABEL: Record<Period, string> = { all: "All results", today: "Today", week: "This week", "7d": "Last 7 days", "30d": "Last 30 days" };
-const PERIOD_SUB: Record<Period, string> = { all: "", today: "closed today", week: "closed this week (from Monday)", "7d": "closed in the last 7 days", "30d": "closed in the last 30 days" };
+type Period = "all" | "today" | "yday" | "7d" | "30d" | "90d" | "custom";
+export type DayRange = [string, string];                       // Dubai days, both included ("2026-12-01")
+const PERIOD_LABEL: Record<Period, string> = { all: "All results", today: "Today", yday: "Yesterday", "7d": "Last 7 days", "30d": "Last 30 days", "90d": "Last 90 days", custom: "Chosen dates" };
+const PERIOD_SUB: Record<Period, string> = { all: "", today: "closed today", yday: "closed yesterday", "7d": "closed in the last 7 days", "30d": "closed in the last 30 days", "90d": "closed in the last 90 days", custom: "closed between the chosen dates" };
 const PL = ({ long, short }: { long: string; short: string }) => <><span className="hidden sm:inline">{long}</span><span className="sm:hidden">{short}</span></>;
-// start of a period in the viewer's own time (today = from midnight, this week = from Monday midnight)
-function periodStart(p: Period): number {
-  const now = new Date();
-  if (p === "7d") return now.getTime() - 7 * 86_400_000;
-  if (p === "30d") return now.getTime() - 30 * 86_400_000;
-  if (p === "all") return 0;
-  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  if (p === "week") d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-  return d.getTime();
+// Stage 2 (2 Dec 2026): periods are whole Dubai days (the engine's own day buckets, `live.days`), so every period adds
+// up exactly however many signals the record holds, and matches the monthly records.
+export const dubaiDay = (ms: number) => new Date(ms + DUBAI).toISOString().slice(0, 10);
+const shiftDay = (day: string, by: number) => new Date(Date.parse(`${day}T00:00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);
+function rangeOf(p: Period, custom: DayRange): DayRange | null {
+  const t = dubaiDay(Date.now());
+  if (p === "all") return null;
+  if (p === "today") return [t, t];
+  if (p === "yday") return [shiftDay(t, -1), shiftDay(t, -1)];
+  if (p === "custom") return custom[0] <= custom[1] ? custom : [custom[1], custom[0]];
+  return [shiftDay(t, p === "7d" ? -6 : p === "30d" ? -29 : -89), t];
 }
+const dayLabel = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-export default function ResultsBoard({ d, sigs, roi, admin, avgTested, proven }: {
-  d: any; sigs: Row[]; roi: boolean; admin: boolean; avgTested: number | null; proven: number;
+export default function ResultsBoard({ d, sigs, roi, admin, avgTested, proven, onRange }: {
+  d: any; sigs: Row[]; roi: boolean; admin: boolean; avgTested: number | null; proven: number; onRange?: (r: DayRange | null) => void;
 }) {
   const [period, setPeriod] = useState<Period>("all");
+  const today = dubaiDay(Date.now());
+  const firstDay = d.record_since ? dubaiDay(d.record_since) : shiftDay(today, -365);
+  const [custom, setCustom] = useState<DayRange>([firstDay > shiftDay(today, -6) ? firstDay : shiftDay(today, -6), today]);
   const s = d.live?.summary ?? {};
   const closed = useMemo(() => sigs.filter((x) => OUTCOMES.some(([k]) => k === x.status) && isNum(x.return_pct))
     .sort((a, b) => (b.closed_at ?? 0) - (a.closed_at ?? 0)), [sigs]);
-  const inPeriod = period === "all" ? closed : closed.filter((x) => (x.closed_at ?? 0) >= periodStart(period));
+  const range = useMemo(() => rangeOf(period, custom), [period, custom, today]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const rk = range ? `${range[0]}|${range[1]}` : "";
+  useEffect(() => { onRange?.(range); }, [rk]);                                    // eslint-disable-line react-hooks/exhaustive-deps
+  const inPeriod = useMemo(() => (!range ? closed : closed.filter((x) => { const k = dubaiDay(x.closed_at ?? 0); return k >= range[0] && k <= range[1]; })), [closed, rk]);   // eslint-disable-line react-hooks/exhaustive-deps
   const won = inPeriod.filter((x) => x.return_pct > 0).length, lost = inPeriod.length - won;
   const open = d.live?.open ?? 0;
-  // a chosen period: the engine's own last-7-days summary for "7 days", else figures from the closed rows (after fees)
-  const w7 = d.last_7d;
+  // a chosen period: added up from the engine's day buckets (exact for any length); older data without them: from the rows
+  const days: any[] | null = Array.isArray(d.live?.days) ? d.live.days : null;
+  const oldest = closed.length ? dubaiDay(closed[closed.length - 1].closed_at ?? 0) : null;
+  const rowsShort = !!range && !!days && (s.closed ?? 0) > closed.length && (!oldest || range[0] < oldest);
   const ps = useMemo(() => {
-    if (period === "all") return null;
-    if (period === "7d" && w7) return w7;
+    if (!range) return null;
+    const note = (n: number) => (n && n < 30 ? `${n} closed in this period: too few to judge (30 or more needed).` : null);
+    if (days) {
+      const ds = days.filter((x) => x.d >= range[0] && x.d <= range[1]);
+      const n = ds.reduce((a, x) => a + x.n, 0), w = ds.reduce((a, x) => a + x.w, 0), net = ds.reduce((a, x) => a + (x.net ?? 0), 0);
+      const best = ds.reduce<any>((a, x) => (x.best && (!a || x.best.return_pct > a.return_pct) ? x.best : a), null);
+      const worst = ds.reduce<any>((a, x) => (x.worst && (!a || x.worst.return_pct < a.return_pct) ? x.worst : a), null);
+      return { closed: n, wins: w, losses: n - w, win_rate: n ? w / n : null, total_return_pct: n ? net : null, avg_return_pct: n ? net / n : null, best, worst, sample_note: note(n) };
+    }
     const r = inPeriod.map((x) => x.return_pct as number);
     const best = inPeriod.reduce<Row | null>((a, x) => (!a || x.return_pct > a.return_pct ? x : a), null);
     const worst = inPeriod.reduce<Row | null>((a, x) => (!a || x.return_pct < a.return_pct ? x : a), null);
     return { closed: r.length, wins: won, losses: lost, win_rate: r.length ? won / r.length : null,
       total_return_pct: r.length ? r.reduce((a, b) => a + b, 0) : null, avg_return_pct: r.length ? r.reduce((a, b) => a + b, 0) / r.length : null,
-      best, worst, sample_note: r.length && r.length < 30 ? `${r.length} closed so far in this period: too few to judge (30 or more needed).` : null };
-  }, [period, inPeriod, w7, won, lost]);
+      best, worst, sample_note: note(r.length) };
+  }, [rk, inPeriod, days, won, lost]);                                              // eslint-disable-line react-hooks/exhaustive-deps
   const winRate = ps ? ps.win_rate : s.win_rate;
   const lead = ps ? ps.total_return_pct : roi ? s.total_roi_pct : s.total_return_pct;
   const leadLabel = ps ? `${PERIOD_LABEL[period]}, after fees` : roi ? `Total ROI on margin${s.net ? ", after fees" : ""}` : s.net ? "Total result after fees" : "Total price move";
@@ -87,12 +106,18 @@ export default function ResultsBoard({ d, sigs, roi, admin, avgTested, proven }:
           <div className="min-w-0">
             <div className="rb-periods"><Segmented label="Period" value={period} onChange={setPeriod}
               options={[["all", <PL key="a" long={d.record_since ? `Since ${fmtDate(d.record_since)}` : "All results"} short="All" />], ["today", "Today"],
-                ["week", <PL key="w" long="This week" short="Week" />], ["7d", <PL key="7" long="Last 7 days" short="7 days" />], ["30d", <PL key="3" long="Last 30 days" short="30 days" />]] as const} /></div>
+                ["yday", "Yesterday"], ["7d", "7 Days"], ["30d", "30 Days"], ["90d", "90 Days"], ["custom", "Custom"]] as const} /></div>
+            {period === "custom" && (
+              <div className="rb-custom">
+                <label>From<input type="date" className="input" value={custom[0]} min={firstDay} max={today} onChange={(e) => e.target.value && setCustom([e.target.value, custom[1]])} /></label>
+                <label>To<input type="date" className="input" value={custom[1]} min={firstDay} max={today} onChange={(e) => e.target.value && setCustom([custom[0], e.target.value])} /></label>
+              </div>
+            )}
             <div className="label mt-4">{leadLabel}</div>
             <div className={`num statement-figure mt-1 font-semibold ${tone(lead)}`}>{pct(lead)}</div>
             <p className="mt-1.5 text-sm text-mute">
               {ps
-                ? `${ps.closed ?? inPeriod.length} ${PERIOD_SUB[period]} · equal size per signal, no leverage`
+                ? `${ps.closed ?? inPeriod.length} ${PERIOD_SUB[period]}${range ? ` (${range[0] === range[1] ? dayLabel(range[0]) : `${dayLabel(range[0])} to ${dayLabel(range[1])}`}, Dubai time)` : ""} · equal size per signal, no leverage · open signals not counted`
                 : `${s.closed ?? 0} closed ${s.closed === 1 ? "signal" : "signals"}${d.record_since_tf?.["15m"] ? ` (15M since ${fmtDate(d.record_since_tf["15m"])})` : ""} · ${open} open now${d.testing_since ? " · testing" : ""}`}
             </p>
             <div className="rb-trust mt-4">
@@ -126,6 +151,7 @@ export default function ResultsBoard({ d, sigs, roi, admin, avgTested, proven }:
           </>}
         </dl>
         {ps?.sample_note && <p className="px-4 pb-3 text-xs text-warn sm:px-6">{ps.sample_note}</p>}
+        {rowsShort && <p className="px-4 pb-3 text-xs text-mute sm:px-6">The totals above cover the whole period. The breakdown cards below use the newest {closed.length} closed signals.</p>}
       </section>
 
       <Quality rows={inPeriod} server={period === "all" ? (d as any)?.live?.quality : null} />

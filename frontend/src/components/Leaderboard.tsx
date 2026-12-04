@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 // v2.16 Results → Leaderboard: this month's practice ranking (computed hourly by the engine, views/leaderboard),
 // last month's winner, and for the admin the full list (admin/leaderboard) with "Award prize" and "Keep out".
 import { useState } from "react";
@@ -71,8 +72,33 @@ export default function Leaderboard() {
           </ol>
         )}
       </Card>
+      {(v as any).stand && <StandBoard d={(v as any).stand} me={s?.username} />}
       {admin && <AdminPanel />}
     </div>
+  );
+}
+
+/** Members' own Last Stand: the best balance multiple each member's run reached (usernames only). */
+function StandBoard({ d, me }: { d: any; me?: string }) {
+  const rows: any[] = d.rows ?? [];
+  return (
+    <Card title="Last Stand: best runs" className="[&>.card-body]:p-0">
+      {!rows.length ? <Empty>No Last Stand run has closed a trade yet. <Link className="text-accent" to="/laststand">Start yours</Link>.</Empty> : (
+        <ol className="divide-y divide-glass/[0.06]" aria-label="Last Stand ranking">
+          {rows.map((r) => (
+            <li key={r.username} className={`flex items-center gap-3 px-4 py-2.5 ${r.username === me ? "bg-accent/[0.06]" : ""}`}>
+              <span className={`num w-8 shrink-0 text-right text-sm font-semibold ${r.rank <= 3 ? "text-accent" : "text-mute"}`}>#{r.rank}</span>
+              <span className="min-w-0 flex-1">
+                <span className="flex min-w-0 items-center gap-1 text-sm font-medium"><span className="truncate">@{r.username}</span>{r.username === me && <Badge tone="accent" className="shrink-0">you</Badge>}{r.running && <Badge tone="bull" className="shrink-0">running</Badge>}</span>
+                <span className="num block text-xs text-mute">{r.runs} run{r.runs === 1 ? "" : "s"} · {r.failed} wiped out · {r.trades} closed trades</span>
+              </span>
+              <span className={`num shrink-0 text-base font-semibold ${r.best_x >= 1 ? "text-bull" : "text-bear"}`}>{Number(r.best_x).toFixed(2)}x</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      <p className="px-4 py-2.5 text-xs text-mute">Ranked by the best balance a run reached, as a multiple of its start. Virtual money; most runs end in liquidation. <Link className="text-accent" to="/laststand">My Last Stand</Link></p>
+    </Card>
   );
 }
 

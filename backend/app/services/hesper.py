@@ -100,6 +100,7 @@ class Hesper(BotEngine):
     RISK_PCT = float(os.environ.get("HESPER_RISK_PCT", "10"))
     PAUSE_AFTER = 2
     PAUSE_MS = 4 * 3_600_000
+    BOOK_CHECK = True            # the portfolio risk controller on this book (the members' reference book checks per member)
 
     def __init__(self, rt: Runtime):
         super().__init__(rt)
@@ -271,7 +272,11 @@ class Hesper(BotEngine):
     def candidates(self, now: int, taken: list[str] | None = None) -> list[dict[str, Any]]:
         """Fresh public grade-A calls of the record, best first (confidence, then newer)."""
         from ..config import MODEL_TIMEFRAMES
-        rows = self.db.query("SELECT * FROM signals WHERE created_at >= ? AND created_at <= ? AND status = 'OPEN' "
+        # v3.7 (owner, 3 Dec 2026): only calls whose entry the record has REACHED (fill_status FILLED), fresh from the fill
+        # time - before, a call still "waiting for entry" (confirm / pullback entry rule) was entered at market at once,
+        # so the challenges held a trade the record and the bots did not (and the admin could not close it).
+        rows = self.db.query("SELECT * FROM signals WHERE status = 'OPEN' AND fill_status = 'FILLED' "
+                             "AND COALESCE(filled_at, created_at) >= ? AND created_at <= ? "
                              "AND side != 0 AND decision IN ('BUY', 'BUY ON PULLBACK', 'SELL')", (now - FRESH_MS, now))
         skip = set(taken or [])
         out = []
@@ -282,7 +287,7 @@ class Hesper(BotEngine):
             tf = r["timeframe"]
             if tf not in MODEL_TIMEFRAMES or tf in analysis.DEMO_ONLY_TFS or tf in analysis.PAUSED_TFS:
                 continue
-            if r.get("fill_status") not in (None, "PENDING", "FILLED") or r.get("stop") is None or r.get("tp1") is None:
+            if r.get("fill_status") != "FILLED" or r.get("stop") is None or r.get("tp1") is None:
                 continue
             out.append({**r, "payload": p})
         out.sort(key=lambda r: (-(r.get("confidence") or 0.0), -int(r["created_at"])))
@@ -354,12 +359,12 @@ class Hesper(BotEngine):
         targets = [float(t) for t in (r.get("tp1"), r.get("tp2"), r.get("tp3")) if t is not None]
         # V3.3 portfolio risk controller on the challenge book (same limits; unreadable book = no new entry)
         from . import portfolio_risk as PR
-        if not PR.book_check(self.rt, state, sym, side).get("allowed", False):
+        if self.BOOK_CHECK and not PR.book_check(self.rt, state, sym, side).get("allowed", False):
             return None
         # the plan must still make sense at the price Hesper can get (the bots' rule)
         if side * (px - stop) <= 0 or side * (targets[0] - px) <= 0:
             return None
-        pullback = r["decision"] == "BUY ON PULLBACK" and r.get("entry") is not None and side * (px - float(r["entry"])) > 0
+        pullback = False     # v3.7: the record's entry is already reached (FILLED only), so enter at the live price
         entry = float(r["entry"]) if pullback else px
         if side * (entry - stop) <= 0:
             return None

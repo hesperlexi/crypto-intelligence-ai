@@ -50,7 +50,7 @@ export default function TradeJournal({ d }: { d: any }) {
                     <b>{base(c.symbol)}</b>
                     <span className={`text-xs font-semibold ${long ? "text-bull" : "text-bear"}`}>{long ? "LONG" : "SHORT"}</span>
                     <span className="text-xs text-mute">{new Date(c.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })} · {c.reason ?? "closed"}{isNum(c.price) ? ` at ${fmtPrice(c.price)}` : ""}</span>
-                    <span className={`num ml-auto font-semibold ${pnl >= 0 ? "text-bull" : "text-bear"}`}>{money(pnl)}</span>
+                    <span className={`num ml-auto font-semibold ${pnl >= 0 ? "text-bull" : "text-bear"}`}>{money(pnl)}{isNum(c.roe_pct) ? <span className="ml-1.5 text-xs font-medium" title={isNum(c.margin) ? `Realised ROI = net profit ÷ $${Number(c.margin).toFixed(0)} allocated` : "Realised ROI on the allocated margin"}>{c.roe_pct > 0 ? "+" : ""}{c.roe_pct.toFixed(1)}% ROI</span> : null}</span>
                   </div>
                 </li>
               );

@@ -120,6 +120,14 @@ def protection(acc: dict[str, Any], s: dict[str, Any], guard: dict[str, Any] | N
     return None, size
 
 
+def entry_reached(r: dict[str, Any]) -> bool:
+    """v3.7 (owner, 3 Dec 2026): auto-trade only a call the record has actually ENTERED - an open record call on the same
+    side with fill_status FILLED. A call still "waiting for entry" is taken on the first run after it fills."""
+    call = r.get("call") or {}
+    side = 1 if call.get("side") == "LONG" else -1 if call.get("side") == "SHORT" else 0
+    return call.get("status") == "OPEN" and call.get("fill_status") == "FILLED" and side == int(r.get("side") or 0)
+
+
 def candidates(rows_by_tf: dict[str, list[dict[str, Any]]]) -> list[dict[str, Any]]:
     """Valid futures trade calls from this run's futures rows."""
     out = []
@@ -127,6 +135,8 @@ def candidates(rows_by_tf: dict[str, list[dict[str, Any]]]) -> list[dict[str, An
         for r in rows:
             p = r.get("plan") or {}
             if r.get("side") in (1, -1) and p.get("valid") and p.get("stop") and p.get("targets") and r.get("price"):
+                if not entry_reached(r):
+                    continue
                 out.append({**r, "timeframe": tf})
     return out
 

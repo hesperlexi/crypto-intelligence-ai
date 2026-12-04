@@ -347,7 +347,15 @@ def admin_view(month: str, ranked: list[dict[str, Any]], scored: list[dict[str, 
 def publish(rt: Any, sink: Any, month: str, ranked: list[dict[str, Any]], scored: list[dict[str, Any]],
             users: dict[str, dict[str, Any]], own: dict[str, Any], now: int) -> None:
     win = winners(rt.db)
-    sink.view("leaderboard", member_view(month, ranked, scored, users, win, now), volatile=("generated_at",))
+    mv = member_view(month, ranked, scored, users, win, now)
+    try:                                   # members' own Last Stand: username-only board (no reads, no extra document)
+        from . import mystand
+        if mystand.ENABLED:
+            mv["stand"] = mystand.board(rt.db, eligible(users, now, set(own.get("excluded") or [])))
+    except Exception as exc:
+        if hasattr(rt, "record_error"):
+            rt.record_error("leaderboard stand board", exc)
+    sink.view("leaderboard", mv, volatile=("generated_at",))
     adm = admin_view(month, ranked, scored, win, own, now)
     digest = hashlib.sha1(dumps({k: v for k, v in adm.items() if k != "generated_at"}).encode()).hexdigest()
     if rt.db.get_setting("lb_admin_hash", None) != digest:                 # written only when it changed

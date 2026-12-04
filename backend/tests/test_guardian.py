@@ -635,8 +635,10 @@ def test_rules_template_keeps_guardian_admin_only():
     import pathlib
     src = (pathlib.Path(__file__).resolve().parents[2] / "firestore.rules.template").read_text()
     assert "(id == 'guardian' && isAdmin())" in src and "id != 'guardian'" in src
-    # members may only queue test_push jobs (v3.7; never adjust_signal / guardian_dismiss)
-    assert "request.resource.data.type in ['test_push']" in src
+    # members may only queue test_push and their OWN Last Stand jobs (v3.7 + 2 Dec 2026; never adjust_signal /
+    # guardian_dismiss / the admin's challenge jobs)
+    assert "request.resource.data.type in ['test_push', 'stand_start', 'stand_stop', 'stand_close']" in src
+    assert "request.resource.data.params.uid == me()" in src
 
 
 def test_telegram_dm_never_goes_to_the_public_channel(monkeypatch):

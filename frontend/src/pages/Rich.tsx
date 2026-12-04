@@ -12,6 +12,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import { CoinAvatar } from "../components/Polish";
 import { useFocusTrap } from "../components/Shell";
 import { ErrorBox } from "../components/ui";
+import { TradeCard, TradeList, type TradeView } from "../components/TradeCards";
+import { closedTradeView, copiedWhy, openTradeView } from "../lib/tradeViews";
 import { queueJob, setHesperVisibility, useApi, useHesperVisibility } from "../lib/api";
 import { download } from "../lib/cardCanvas";
 import { base, fmtDate, fmtPrice, isNum, slug } from "../lib/format";
@@ -91,24 +93,32 @@ function Level({ k, v, cls = "" }: { k: string; v: string; cls?: string }) {
   return <div className="min-w-0"><div className="label">{k}</div><div className={`num mt-0.5 truncate text-sm font-semibold ${cls}`}>{v}</div></div>;
 }
 
-function OpenTrade({ o, live: run, extra }: { o: any; live: ReturnType<typeof useLiveRun>; extra?: React.ReactNode }) {
+// ---- Stage 3 (2 Dec 2026): challenge trades in plain words (lib/tradeViews: facts from the engine, fixed sentences) ----
+const whyText = (o: any) => copiedWhy(o, "The challenge").replace("copied a grade-A", "copied a fresh grade-A");
+
+function openView(o: any, live: LiveTrade, title: string): TradeView {
+  return openTradeView(o, { px: live.px, pnl: live.pnl, roi: live.roi, why: whyText(o), source: `${title} · copies a grade-A AI signal`, riskOf: "the run's balance" });
+}
+
+function pendingView(p: any, px: number | null, title: string): TradeView {
+  return {
+    id: `p-${p.id ?? p.symbol}`, symbol: p.symbol, timeframe: p.timeframe, side: p.side, leverage: p.leverage, grade: "A", state: "waiting",
+    status: "Waiting for the entry price", allocated: p.reserved, entry: p.limit, mark: px, stop: p.stop, stopNote: "where the trade would be wrong",
+    opened_at: p.placed_at, why: whyText(p),
+    next: `It opens only if the price ${p.side > 0 ? "comes down" : "comes up"} to ${fmtPrice(p.limit)}${isNum(p.expires_at) ? ` before ${fmtDate(p.expires_at)}` : ""}. If it does not, the order is cancelled and the money returns to the balance.`,
+    source: `${title} · copies a grade-A AI signal`,
+    facts: [["Entry price wanted", fmtPrice(p.limit)], ["Leverage", `${Math.round(p.leverage)}x`], ["Money set aside", cents(p.reserved)], ["Placed", fmtDate(p.placed_at)]],
+  };
+}
+
+function closedView(t: any, title: string): TradeView {
+  return closedTradeView(t, { why: whyText(t), source: `${title} · run #${t.run}`, sub: `Run #${t.run} · ${String(t.timeframe ?? "").toUpperCase()}`,
+    extraFacts: [["Run", `#${t.run}`], ["Balance before → after", `${usd(t.balance_before)} → ${usd(t.balance_after)}`]] });
+}
+
+function OpenTrade({ o, live: run, extra, title = "Hesper Challenge" }: { o: any; live: ReturnType<typeof useLiveRun>; extra?: React.ReactNode; title?: string }) {
   const live = run.by?.[o.id] ?? { px: run.px, pnl: run.pnl, roi: run.roi };
-  return (
-    <div className="rounded-xl border border-accent/25 bg-accent/[0.04] p-3.5">
-      <div className="flex flex-wrap items-center gap-2">
-        <CoinAvatar symbol={o.symbol} size={22} />
-        <Link to={`/asset/${slug(o.symbol)}?tf=${o.timeframe}`} className="font-semibold hover:text-accent">{base(o.symbol)}</Link>
-        <span className="rounded border border-glass/15 px-1.5 text-xs text-mute">{o.timeframe}</span>
-        <span className={`rounded px-1.5 text-xs font-bold ${o.side > 0 ? "bg-bull/15 text-bull" : "bg-bear/15 text-bear"}`}>{sideTxt(o.side)} {Math.round(o.leverage)}x</span>
-        <span className="ml-auto text-right">
-          <span className={`num text-lg font-semibold ${tone(live.pnl)}`}>{signedUsd(live.pnl)}</span>
-          <span className={`num ml-2 text-sm ${tone(live.roi)}`}>{pct(live.roi)}</span>
-        </span>
-      </div>
-      <div className="mt-3"><PositionGrid p={botFacts(o, live.px)} allTps note={`Opened ${fmtDate(o.opened_at)}${isNum(o.risk_pct) ? ` · risk ${o.risk_pct}% of the balance at the stop` : ""}`} /></div>
-      {extra}
-    </div>
-  );
+  return <TradeCard t={openView(o, live, title)} extra={extra ? <div className="tcd-extra">{extra}</div> : undefined} />;
 }
 
 function SlotsLine({ cur }: { cur: any }) {
@@ -123,23 +133,21 @@ function SlotsLine({ cur }: { cur: any }) {
   );
 }
 
-function Trades({ cur, live, empty, liq = false, close }: { cur: any; live: ReturnType<typeof useLiveRun>; empty: string; liq?: boolean; close?: (o: any) => React.ReactNode }) {
+function Trades({ cur, live, empty, liq = false, close, title = "Hesper Challenge" }: { cur: any; live: ReturnType<typeof useLiveRun>; empty: string; liq?: boolean; close?: (o: any) => React.ReactNode; title?: string }) {
   const opens = opensOf(cur), pend = pendingsOf(cur);
+  const { tickers } = useLive();
   if (!opens.length && !pend.length) return <div className="rounded-xl border border-dashed border-glass/15 p-3.5 text-sm text-mute">{empty}</div>;
   return (
     <div className="grid items-start gap-3 lg:grid-cols-2">
       {opens.map((o) => (
-        <OpenTrade key={o.id} o={o} live={live} extra={<>
+        <OpenTrade key={o.id} o={o} live={live} title={title} extra={!liq && !close ? undefined : <>
           {liq && <div className="mt-3"><LiqMeter o={o} px={live.by?.[o.id]?.px ?? null} /></div>}
           {close && <div className="mt-3">{close(o)}</div>}
         </>} />
       ))}
       {pend.map((p) => (
-        <div key={p.id ?? p.symbol} className="rounded-xl border border-glass/10 p-3.5 text-sm">
-          <span className="font-semibold">{coinName(p.symbol)}</span> <span className="text-mute">{p.timeframe} · {sideTxt(p.side)} {Math.round(p.leverage)}x</span>
-          <span className="text-mute"> · waiting for entry at </span><span className="num font-semibold">{fmtPrice(p.limit)}</span>
-          {close && <div className="mt-2">{close({ ...p, pending: true })}</div>}
-        </div>
+        <TradeCard key={p.id ?? p.symbol} t={pendingView(p, tickers[p.symbol]?.last ?? null, title)}
+          extra={close ? <div className="tcd-extra">{close({ ...p, pending: true })}</div> : undefined} />
       ))}
     </div>
   );
@@ -395,62 +403,12 @@ function Visibility() {
 }
 
 /** Closed trades of a run, newest first (25, then "Show all"). Admin: a Share link per trade. */
-function TradesSection({ trades, sc, share }: { trades: any[]; sc: any; share?: (t: any) => ShareReq }) {
-  const [all, setAll] = useState(false);
+function TradesSection({ trades, sc, share, title = "Hesper Challenge" }: { trades: any[]; sc: any; share?: (t: any) => ShareReq; title?: string }) {
+  const rows = useMemo(() => trades.map((t) => closedView(t, title)), [trades, title]);
+  const byId = useMemo(() => new Map(trades.map((t) => [String(t.id), t])), [trades]);
   return (
-  <section className="panel p-0" aria-label="Trades">
-    <div className="flex items-center justify-between px-4 pt-4">
-      <h2 className="label">Trades</h2>
-      <span className="text-xs text-mute">{sc.trades ?? trades.length} total · {sc.wins ?? 0} wins</span>
-    </div>
-    <ul className="mt-2 sm:hidden">
-      {(all ? trades : trades.slice(0, 25)).map((t) => (
-        <li key={t.id} className="border-t border-glass/[0.06] px-4 py-2.5">
-          <div className="flex items-center gap-2 text-sm">
-            <span className="font-medium">{base(t.symbol)}</span><span className="text-xs text-mute">{t.timeframe}</span>
-            <span className={`text-xs font-semibold ${t.side > 0 ? "text-bull" : "text-bear"}`}>{sideTxt(t.side)} {Math.round(t.leverage)}x</span>
-            <span className={`num ml-auto font-semibold ${tone(t.pnl)}`}>{signedUsd(t.pnl)}</span>
-          </div>
-          <div className="num mt-0.5 flex items-center gap-2 text-xs text-mute">
-            <span>#{t.run}</span><span className="truncate">{t.exit_reason}</span>
-            <span className={`ml-auto ${tone(t.roi_pct)}`}>{pct(t.roi_pct, 0)}</span><span>→ {usd(t.balance_after)}</span>
-            {share && <ShareBtn small req={() => share(t)} />}
-          </div>
-        </li>
-      ))}
-      {!trades.length && <li className="px-4 py-6 text-center text-sm text-mute">No closed trades yet.</li>}
-    </ul>
-    <div className="relative mt-2 hidden overflow-x-auto sm:block">
-      <table className="w-full min-w-[640px] text-sm">
-        <thead><tr className="text-left text-xs text-mute">
-          <th className="px-4 py-2 font-semibold">Run</th><th className="px-2 py-2 font-semibold">Coin</th><th className="px-2 py-2 font-semibold">Side</th>
-          <th className="px-2 py-2 text-right font-semibold">Entry → exit</th><th className="px-2 py-2 text-right font-semibold">P/L</th>
-          <th className="px-2 py-2 text-right font-semibold">ROI</th><th className="px-2 py-2 font-semibold">Exit</th>
-          <th className="px-4 py-2 text-right font-semibold">Balance</th>{share && <th className="py-2 pr-3"><span className="sr-only">Share</span></th>}
-        </tr></thead>
-        <tbody>
-          {(all ? trades : trades.slice(0, 25)).map((t) => (
-            <tr key={t.id} className="border-t border-glass/[0.06]">
-              <td className="num px-4 py-2 text-mute">#{t.run}</td>
-              <td className="px-2 py-2"><span className="font-medium">{base(t.symbol)}</span> <span className="text-xs text-mute">{t.timeframe}</span></td>
-              <td className={`num px-2 py-2 text-xs font-semibold ${t.side > 0 ? "text-bull" : "text-bear"}`}>{sideTxt(t.side)} {Math.round(t.leverage)}x</td>
-              <td className="num px-2 py-2 text-right text-xs">{fmtPrice(t.entry)} → {fmtPrice(t.exit)}</td>
-              <td className={`num px-2 py-2 text-right font-semibold ${tone(t.pnl)}`}>{signedUsd(t.pnl)}</td>
-              <td className={`num px-2 py-2 text-right ${tone(t.roi_pct)}`}>{pct(t.roi_pct, 0)}</td>
-              <td className="px-2 py-2 text-xs text-mute">{t.exit_reason}</td>
-              <td className="num px-4 py-2 text-right">{usd(t.balance_after)}</td>{share && <td className="py-2 pr-3 text-right"><ShareBtn small req={() => share(t)} /></td>}
-            </tr>
-          ))}
-          {!trades.length && <tr><td colSpan={share ? 9 : 8} className="px-4 py-6 text-center text-mute">No closed trades yet.</td></tr>}
-        </tbody>
-      </table>
-    </div>
-    {trades.length > 25 && (
-      <div className="border-t border-glass/[0.06] px-4 py-2 text-center">
-        <button type="button" className="tap-h px-2 text-sm text-accent hover:underline" onClick={() => setAll((x) => !x)}>{all ? "Show fewer" : `Show all ${trades.length}`}</button>
-      </div>
-    )}
-  </section>
+    <TradeList rows={rows} title="Completed trades" right={`${sc.trades ?? trades.length} total · ${sc.wins ?? 0} won`} empty="No closed trades yet."
+      rowExtra={share ? (r) => <div className="tcd-extra flex justify-end"><ShareBtn req={() => share(byId.get(r.id))} /></div> : undefined} />
   );
 }
 
@@ -570,7 +528,7 @@ function LastStandPanel({ v, owner, reload }: { v: any; owner: boolean; reload: 
           <div className="mx-auto mt-3 max-w-4xl"><SingularityJourney start={start} goal={start * 10} balance={live.balance} /></div>
           <div className="mt-4 space-y-2">
             <SlotsLine cur={cur} />
-            <Trades cur={cur} live={live} liq empty="Flat. The next fresh grade-A call is taken." close={owner ? (o) => <CloseTrade open={o.pending ? null : o} pending={o.pending ? o : null} onDone={reload} /> : undefined} />
+            <Trades cur={cur} live={live} liq title="Last Stand" empty="Flat. The next fresh grade-A call is taken." close={owner ? (o) => <CloseTrade open={o.pending ? null : o} pending={o.pending ? o : null} onDone={reload} /> : undefined} />
           </div>
           {owner && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -637,7 +595,7 @@ function LastStandPanel({ v, owner, reload }: { v: any; owner: boolean; reload: 
             </div>
           </section>
 
-          <TradesSection trades={trades} sc={sc} share={owner ? (t) => tradeShare("Last Stand", t) : undefined} />
+          <TradesSection title="Last Stand" trades={trades} sc={sc} share={owner ? (t) => tradeShare("Last Stand", t) : undefined} />
         </>
       )}
     </div>

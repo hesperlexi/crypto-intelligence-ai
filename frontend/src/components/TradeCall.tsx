@@ -1,4 +1,5 @@
 // One clear answer per coin: go long, go short, buy, sell or wait, at which prices, with what risk.
+import { duration } from "./TradeCards";
 import { SizeCalcButton } from "./SizeCalc";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -156,6 +157,8 @@ export default function TradeCall({ r, market, m, compact = false }: { r: any; m
     );
   }
 
+  // the next target not reached yet (an open call that hit TP1 shows target 2)
+  const nextT = Math.min(Math.max(0, (plan?.targets?.length ?? 1) - 1), call?.status === "OPEN" ? (isNum(call?.tp_hits) ? call.tp_hits : (call?.tp1_hit ? 1 : 0) + (call?.tp2_hit ? 1 : 0)) : 0);
   const tfLabel = String(r.timeframe ?? "").toUpperCase();
   const lev = market === "futures" && isNum(plan?.suggested_leverage) ? plan.suggested_leverage : null;
   // context lines (quiet section): only what applies to this card
@@ -236,18 +239,23 @@ export default function TradeCall({ r, market, m, compact = false }: { r: any; m
         {/* the numbers that matter: one aligned strip */}
         {active && plan && (
           <div>
-            <div className="metric-strip">
-              <Metric k={market === "futures" ? (side === "LONG" ? "Long entry" : "Short entry") : "Buy at"} v={fmtPrice(plan.entry)} cls="text-accent" sub={plan.entry_zone ? `${fmtPrice(Math.min(...plan.entry_zone))} – ${fmtPrice(Math.max(...plan.entry_zone))}` : undefined} />
-              <Metric k="Stop-loss" v={fmtPrice(plan.stop)} cls="text-bear" sub={pct(plan.stop, plan.entry) != null ? fmtPctRaw(pct(plan.stop, plan.entry)!, 1) : undefined} />
+            {/* Stage 3 (2 Dec 2026): the same labelled grid as every trade card - eight facts, most important first */}
+            <dl className="tcd-grid sc-grid">
+              <GridCell k={market === "futures" ? (side === "LONG" ? "Long entry" : "Short entry") : "Buy at"} v={fmtPrice(plan.entry)} cls="text-accent" sub={plan.entry_zone ? `zone ${fmtPrice(Math.min(...plan.entry_zone))} – ${fmtPrice(Math.max(...plan.entry_zone))}` : undefined} />
+              <GridCell k="Current price" v={fmtPrice(px)} sub={pct(px, plan.entry) != null ? `${fmtPctRaw(pct(px, plan.entry)!, 2)} from the entry` : undefined} />
+              <GridCell k="Stop-loss" v={fmtPrice(plan.stop)} cls="text-bear" sub={pct(plan.stop, plan.entry) != null ? `${fmtPctRaw(pct(plan.stop, plan.entry)!, 1)} from the entry` : undefined} />
               {plan.runner?.on
-                ? <Metric k={`AI: let it run · 1:${plan.runner.rr}`} v={fmtPrice(plan.runner.target)} cls="text-bull" sub={roiSub(plan.runner.target)} />
-                : <Metric k="TP1 · 1:1 · close 50%" v={fmtPrice(plan.targets?.[0]?.price)} cls="text-bull" sub={roiSub(plan.targets?.[0]?.price)} />}
+                ? <GridCell k={`Final target · 1:${plan.runner.rr}`} v={fmtPrice(plan.runner.target)} cls="text-bull" sub={roiSub(plan.runner.target)} />
+                : <GridCell k={`Target ${nextT + 1} of ${(plan.targets ?? []).length}${nextT === 0 ? " · closes half" : ""}`} v={fmtPrice(plan.targets?.[nextT]?.price)} cls="text-bull" sub={roiSub(plan.targets?.[nextT]?.price)} />}
               {market === "futures"
                 ? (plan.leverage_policy   // v2.14: 15m only - the engine's 10-50x; other timeframes as before (v2.13)
-                    ? <Metric k="Leverage" v={plan.suggested_leverage ? `${plan.suggested_leverage}x` : DASH} sub={plan.suggested_leverage ? "10–50x · chosen by engine" : "stop too wide for 10x"} />
-                    : <Metric k="Leverage" v={`${plan.suggested_leverage}x`} sub={`liq. ${fmtPrice(plan.liquidation_at_suggested)}`} />)
-                : <Metric k="Reward : risk" v={isNum(plan.risk_reward) ? `${plan.risk_reward.toFixed(1)} : 1` : DASH} sub="blended: 50% at TP1, 25% TP2, 25% TP3" />}
-            </div>
+                    ? <GridCell k="Leverage" v={plan.suggested_leverage ? `${plan.suggested_leverage}x` : DASH} sub={plan.suggested_leverage ? "10–50x · chosen by engine" : "stop too wide for 10x"} />
+                    : <GridCell k="Leverage (suggested)" v={`${plan.suggested_leverage}x`} sub={`liquidation ${fmtPrice(plan.liquidation_at_suggested)}`} />)
+                : <GridCell k="Market" v="Spot" sub="no leverage" />}
+              <GridCell k="Risk / reward" v={isNum(plan.risk_reward) ? `1 : ${plan.risk_reward.toFixed(1)}` : DASH} sub="half at target 1, a quarter at 2 and 3" />
+              <GridCell k="Published" v={isNum(call?.created_at) ? new Date(call.created_at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "Not yet"} sub={isNum(call?.created_at) ? undefined : "appears when the call is recorded"} />
+              <GridCell k="Open for" v={call?.status === "OPEN" && call?.fill_status !== "PENDING" ? duration(call.filled_at ?? call.created_at) : DASH} sub={call?.status === "OPEN" ? (call?.fill_status === "PENDING" ? "waiting for the entry price" : undefined) : "not running"} />
+            </dl>
             {lev != null && lev > 1 && <p className="mt-1.5 text-xs text-warn">ROI at {lev}x. Leverage magnifies losses.</p>}
           </div>
         )}
@@ -341,6 +349,10 @@ export default function TradeCall({ r, market, m, compact = false }: { r: any; m
 }
 
 /** One cell of the key-numbers strip: small label, big tabular value, quiet sub line. */
+function GridCell({ k, v, sub, cls = "" }: { k: string; v: string; sub?: string; cls?: string }) {
+  return <div className="tcd-cell"><dt>{k}</dt><dd className={`num ${cls}`}>{v}</dd>{sub ? <small>{sub}</small> : null}</div>;
+}
+
 function Metric({ k, v, sub, cls = "" }: { k: string; v: string; sub?: string; cls?: string }) {
   return <Tile variant="strip" label={k} value={v} valueClass={cls} sub={sub || undefined} />;
 }
