@@ -327,3 +327,149 @@ def _remove_unfilled_sol(rt: Any, symbol: str | None = SOL_SYMBOL, since: int | 
             if changed:
                 MS.save(db, uid, st, now)
     return out
+
+
+# ---- owner restore, 4 Dec 2026 ------------------------------------------------------------------------------------
+SUI = "SUI/USDT"
+SUI_ENTRY, SUI_TP2 = 0.6456, 0.6347                  # from the Telegram post (owner): short, 15M, held 1 h, TP2 hit
+SUI_BOT_MOVE = 1.40                                   # the bots' blended price move (owner): 0.75 x TP1 + 0.25 x TP2
+SUI_FROM, SUI_TO = 1796363100000, 1796370300000      # bar opens 4 Dec 05:45Z .. 07:45Z (lost window 06:00Z-09:55Z)
+
+
+def sui_levels() -> dict[str, float]:
+    """TP1 / stop solved from the post: TP2 move m2 = 1.688 %, bots' 1.40 % = 0.75 m1 + 0.25 m2 -> m1 = 1R; TP3 = 2R
+    (never reached; the lowest TP3 the target rules allow)."""
+    m2 = (SUI_ENTRY - SUI_TP2) / SUI_ENTRY * 100
+    m1 = (SUI_BOT_MOVE - 0.25 * m2) / 0.75
+    r = SUI_ENTRY * m1 / 100
+    return {"entry": SUI_ENTRY, "stop": round(SUI_ENTRY + r, 6), "tp1": round(SUI_ENTRY - r, 6), "tp2": SUI_TP2,
+            "tp3": round(SUI_ENTRY - 2 * r, 6)}
+
+
+def restore_sui_4dec(rt: Any) -> dict[str, Any]:
+    """Owner, 4 Dec 2026: the 15M SUI short (posted on Telegram 12:42 Dubai) was lost when GitHub evicted the newest
+    engine-state copies and the engine restarted on an older one. It is put back from the post: the publication candle
+    is the 15m bar in the lost window whose close is nearest the posted entry and from which the engine's own follow-up
+    (normal rules, stored candles) reaches TP2 and closes in profit within 2 h. Levels the post did not show (stop, TP1,
+    TP3) are solved from the post and the bots' figure (`sui_levels`) and marked estimated. Then the 15M signal bot and
+    both challenges get the closed trade, sized by their own rules at today's balances. Everything carries
+    `restored`. Nothing is written when no candle reproduces the post."""
+    from ..db import dumps, loads, new_id
+    from . import tracking
+    from ..engine.futures import signal_leverage
+    db = rt.db
+    lv = sui_levels()
+    if db.one("SELECT id FROM signals WHERE symbol = ? AND timeframe = '15m' AND side = -1 AND created_at BETWEEN ? AND ? "
+              "AND status != 'INFO'", (SUI, SUI_FROM, SUI_TO + 3_600_000)):
+        return {"skipped": "a SUI 15m short already exists in the window"}
+    bars = db.query("SELECT ts, close FROM market_data WHERE symbol = ? AND timeframe = '15m' AND ts BETWEEN ? AND ? "
+                    "ORDER BY ABS(close - ?)", (SUI, SUI_FROM, SUI_TO, SUI_ENTRY))
+    tried = []
+    for b in bars[:8]:
+        if abs(float(b["close"]) - SUI_ENTRY) / SUI_ENTRY > 0.004:
+            break
+        created = int(b["ts"]) + 15 * 60_000 + 60_000
+        sid = new_id()
+        lev = signal_leverage(lv["entry"], lv["stop"], symbol=SUI, grade="A", timeframe="15m")
+        payload = {"grade": "A", "horizon_bars": tracking.horizon_for("15m"), "leverage": lev,
+                   "manage": tracking.manage_params(db), "live_price": SUI_ENTRY,
+                   "restored": {"source": "Telegram post 4 Dec 2026 12:42 Dubai (owner)",
+                                "why": "lost when the engine restarted on an older saved copy",
+                                "estimated": ["stop", "tp1", "tp3", "created_at"]}}
+        db.execute("DELETE FROM signals WHERE symbol = ? AND timeframe = '15m' AND bar_ts = ? AND status = 'INFO'", (SUI, int(b["ts"])))
+        db.execute("INSERT INTO signals (id, created_at, symbol, timeframe, bar_ts, signal, decision, price, side, entry, stop, "
+                   "tp1, tp2, tp3, rr, status, payload, fill_status, filled_at, peak_r, peak_pct, managed, app_version, "
+                   "engine_version) VALUES (?, ?, ?, '15m', ?, 'SELL', 'SELL', ?, -1, ?, ?, ?, ?, ?, ?, 'OPEN', ?, 'FILLED', ?, "
+                   "0, 0, 0, 'restored', 'restored') ON CONFLICT (symbol, timeframe, bar_ts) DO NOTHING",
+                   (sid, created, SUI, int(b["ts"]), SUI_ENTRY, lv["entry"], lv["stop"], lv["tp1"], lv["tp2"], lv["tp3"],
+                    round(0.5 + 0.25 * (SUI_ENTRY - SUI_TP2) / (lv["stop"] - SUI_ENTRY) + 0.5, 2), dumps(payload), created))
+        if not db.one("SELECT id FROM signals WHERE id = ?", (sid,)):
+            continue
+        tracking.update_signal_outcomes(rt, ids=[sid])
+        row = db.one("SELECT * FROM signals WHERE id = ?", (sid,))
+        net = tracking.net_pct(row) if row and row.get("closed_at") else None
+        ok = (row and row["status"] in ("TP2", "TP3") and row.get("closed_at") and net is not None and net > 0
+              and int(row["closed_at"]) - created <= 2 * 3_600_000 and int(row["closed_at"]) <= 1796373720000)      # posted 12:42 Dubai = 08:42Z
+        tried.append({"bar": int(b["ts"]), "status": row and row["status"], "closed": row and row.get("closed_at"),
+                      "net": net})
+        if not ok:
+            db.execute("DELETE FROM signals WHERE id = ?", (sid,))
+            continue
+        out = {"signal": sid, "created_at": created, "closed_at": int(row["closed_at"]), "status": row["status"],
+               "net_pct": round(float(net), 4), "gross_pct": float(row["return_pct"]), "tried": tried,
+               "bots": [], "challenges": []}
+        _restore_books(rt, row, lev, out)
+        return out
+    return {"skipped": "no candle reproduces the post", "tried": tried}
+
+
+def _restore_books(rt: Any, row: dict[str, Any], lev: float | None, out: dict[str, Any]) -> None:
+    from ..db import dumps, loads
+    from . import tracking
+    from .hesper import Hesper, LastStand
+    db = rt.db
+    entry, stop = float(row["entry"]), float(row["stop"])
+    d = abs(stop - entry)
+    net = float(tracking.net_pct(row))
+    opened, closed = int(row["created_at"]), int(row["closed_at"])
+    tag = {"restored": True, "signal_id": row["id"], "source": "Telegram post 4 Dec 2026 (owner)"}
+    for b in db.query("SELECT id, config, state FROM bots"):
+        cfg, state = loads(b["config"], {}), loads(b["state"], {})
+        if cfg.get("mode") != "decision" or cfg.get("timeframe") != "15m" or cfg.get("demo_only") or cfg.get("test_only") \
+                or "A" not in str(cfg.get("grades", "A")) or cfg.get("tp1_r"):
+            continue
+        eq_row = db.one("SELECT equity FROM bot_equity WHERE bot_id = ? AND ts <= ? ORDER BY ts DESC LIMIT 1", (cfg["id"], opened))
+        eq = float(eq_row["equity"]) if eq_row else float(state.get("cash", 0.0))
+        qty = eq * float(cfg.get("risk_per_trade_pct", 1.0)) / 100 / d
+        notional = qty * entry
+        blev = float(min(float(cfg.get("leverage") or 20), lev or 20))
+        pnl = notional * net / 100
+        tid = f"restored-{row['id'][:12]}"
+        db.execute("INSERT INTO bot_trades (id, bot_id, symbol, side, opened_at, closed_at, entry, exit, qty, pnl, fees, "
+                   "return_pct, r_multiple, exit_reason, correct, info) VALUES (?, ?, ?, -1, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
+                   "'restored (Telegram post)', 1, ?) ON CONFLICT (id) DO NOTHING",
+                   (tid, cfg["id"], SUI, opened, closed, entry, entry * (1 - float(row["return_pct"]) / 100), qty, pnl,
+                    notional * float(row.get("cost_pct") or 0.15) / 100, net, pnl / (qty * d),
+                    dumps({**tag, "market": "futures", "leverage": blev, "margin": notional / blev, "tp_hit": 2,
+                           "roe_pct": pnl / (notional / blev) * 100, "grade": "A"})))
+        state["cash"] = float(state.get("cash", 0.0)) + pnl
+        db.execute("UPDATE bot_equity SET equity = equity + ? WHERE bot_id = ? AND ts >= ?", (pnl, cfg["id"], closed))
+        db.execute("UPDATE bots SET state = ? WHERE id = ?", (dumps(state), b["id"]))
+        out["bots"].append({"bot": cfg["id"], "pnl": round(pnl, 2)})
+    for cls in (Hesper, LastStand):
+        st = dict(db.get_setting(cls.STATE_KEY, None) or {})
+        if not st or st.get("idle") or int(st.get("run_started_at") or st.get("started_at") or 0) > opened:
+            continue
+        run = int(st.get("run") or 0)
+        before = db.one(f"SELECT balance_after FROM {cls.TRADES} WHERE run = ? AND closed_at <= ? ORDER BY closed_at DESC LIMIT 1",
+                        (run, opened))
+        bal = float(before["balance_after"]) if before else float(st.get("cash", 0.0))
+        clev = float(cls._leverage(cls.__new__(cls), entry, stop, {"symbol": SUI, "payload": {"grade": "A"}}, "15m") or 10)
+        qty = bal * float(cls.RISK_PCT or 10) / 100 / d
+        notional = qty * entry
+        margin = notional / clev
+        if margin > bal * 0.95:                 # margin <= free cash (approximate: the balance before the trade)
+            margin = bal * 0.95
+            notional = margin * clev
+            qty = notional / entry
+        pnl = notional * net / 100
+        tid = f"restored-{cls.BOT_ID}-{row['id'][:10]}"
+        db.execute(f"INSERT INTO {cls.TRADES} (id, run, signal_id, symbol, timeframe, side, leverage, opened_at, closed_at, "
+                   "entry, exit, qty, margin, pnl, fees, funding, roi_pct, exit_reason, tp_hit, balance_before, balance_after, "
+                   "info) VALUES (?, ?, ?, ?, '15m', -1, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, 'restored (Telegram post)', 2, ?, ?, ?) "
+                   "ON CONFLICT (id) DO NOTHING",
+                   (tid, run, row["id"], SUI, clev, opened, closed, entry, entry * (1 - float(row["return_pct"]) / 100), qty,
+                    margin, pnl, pnl / margin * 100, bal, bal + pnl,
+                    dumps({**tag, "grade": "A", "stop0": stop, "targets": [row["tp1"], row["tp2"], row["tp3"]]})))
+        db.execute(f"UPDATE {cls.TRADES} SET balance_before = balance_before + ?, balance_after = balance_after + ? "
+                   "WHERE run = ? AND closed_at > ? AND id != ?", (pnl, pnl, run, closed, tid))
+        r = db.one(f"SELECT trades, wins FROM {cls.RUNS} WHERE run = ?", (run,))
+        if r:
+            db.execute(f"UPDATE {cls.RUNS} SET trades = ?, wins = ? WHERE run = ?",
+                       (int(r["trades"] or 0) + 1, int(r["wins"] or 0) + 1, run))
+        st["cash"] = float(st.get("cash", 0.0)) + pnl
+        st["trades"] = int(st.get("trades", 0)) + 1
+        st["wins"] = int(st.get("wins", 0)) + 1
+        st["taken"] = list(st.get("taken") or []) + [row["id"]]
+        db.set_setting(cls.STATE_KEY, st)
+        out["challenges"].append({"who": cls.BOT_ID, "run": run, "pnl": round(pnl, 2)})
