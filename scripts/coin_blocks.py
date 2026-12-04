@@ -100,7 +100,7 @@ def main():
         out[k] = {"run": v.get("run"), "sol": ps, "taken_has": [x for x in (v.get("taken") or []) if x in sig_rows]}
     out["flag_remove_sol"] = db.get_setting("remove_sol_3dec_v37", None)
     try:
-        out["removed"] = [{"bot": r["bot_id"], "id": r["id"]} for r in db.query("SELECT * FROM removed_challenge_trades")][-10:]
+        out["removed"] = [{"id": r["id"], "at": iso(r["removed_at"])} for r in db.query("SELECT id, removed_at FROM removed_challenge_trades ORDER BY removed_at")][-10:]
     except Exception as exc:
         out["removed"] = str(exc)[:100]
     out["calls"] = [callinfo(i) | {"id": i} for i in sig_rows]
