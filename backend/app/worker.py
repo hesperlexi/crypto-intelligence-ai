@@ -1547,6 +1547,41 @@ def _record(rt: Runtime, kind: str, started: int, status: str, detail: dict[str,
 
 # ---- entry points -----------------------------------------------------------------------------------------
 
+ROLLBACK_GAP_MS = 10 * 60_000
+
+
+def rollback_check(rt: Runtime, sink: BaseSink, now: int) -> dict[str, Any] | None:
+    """v3.7 (owner, 4 Dec 2026: a won SUI call, already posted on Telegram, vanished from Results and the challenges).
+    The engine state lives in the GitHub Actions cache; when GitHub evicts the newest saves, the next run restores an
+    older copy and every record row since then is gone. The engine's heartbeat in Firestore (admin/engine_heartbeat,
+    written every round) is outside the cache: if it is newer than this database's last finished round by more than 10
+    minutes, the state went back in time. Logged in setting `state_rollbacks`, shown as an engine error and pushed to the
+    admin. Costs one read, only when this database's last round is > 15 min old (normal gap: 4 min)."""
+    try:
+        r = rt.db.one("SELECT MAX(finished_at) AS t FROM engine_runs WHERE kind = 'tick'")
+        last = int((r or {}).get("t") or 0)
+        if not last or now - last < 15 * 60_000:
+            return None
+        hb = sink.get("admin/engine_heartbeat") or {}
+        seen = int(hb.get("at") or 0)
+        if seen - last < ROLLBACK_GAP_MS:
+            return None                         # a plain pause: the engine was simply not running
+        ev = {"at": now, "db_last_round": last, "heartbeat": seen, "lost_min": round((seen - last) / 60_000)}
+        log_ = (rt.db.get_setting("state_rollbacks", None) or [])[-49:] + [ev]
+        rt.db.set_setting("state_rollbacks", log_)
+        rt.record_error("engine state", RuntimeError(f"state restored from an older copy: about {ev['lost_min']} min of "
+                                                     "engine records are missing"))
+        admins = [e for e in os.environ.get("ADMIN_EMAILS", "").replace(";", ",").split(",") if e.strip()]
+        if admins:
+            sink.send_push([{"title": "Engine restarted from older data",
+                             "body": f"About {ev['lost_min']} min of engine records were lost in a restart. Check Results.",
+                             "url": "/health", "tag": f"rollback-{last}"}])
+        return ev
+    except Exception as exc:
+        log.warning("rollback check failed: %s", exc)
+        return None
+
+
 def tick(rt: Runtime, sink: BaseSink, budget_s: float = 600, now: int | None = None, fetch_context: bool = True) -> dict[str, Any]:
     t0 = time.time()
     started = now_ms() if now is None else now
@@ -1603,6 +1638,7 @@ def tick(rt: Runtime, sink: BaseSink, budget_s: float = 600, now: int | None = N
             detail["steps"][name] = {"ok": False, "error": error_text(exc, 200)}
             return None
 
+    detail["state_rollback"] = rollback_check(rt, sink, started)   # before any step writes the heartbeat
     detail["config"] = step("config", lambda: sync_config(rt, sink))
     step("candles", lambda: asyncio.run(market.sync_all(rt)))
 
@@ -1694,6 +1730,10 @@ def tick(rt: Runtime, sink: BaseSink, budget_s: float = 600, now: int | None = N
     detail["ai"] = step("ai_advisor", lambda: ai_advisor.run(rt.db))
     detail["sentiment"] = step("news_sentiment", lambda: sentiment.collect(rt.db, getattr(rt, "headlines", None)))
     detail["bot_admin_closes"] = step("bot_admin_closes", lambda: BotEngine(rt).reconcile_admin_closes())   # v3.1
+    # v3.7: old model files out of the state every 6 h (it had reached 8.4 GB against the 10 GB cache limit)
+    if now_ms() - int(rt.db.get_setting("prune_models_at", 0) or 0) >= 6 * 3_600_000:
+        detail["prune_models"] = step("prune_models", lambda: trainer.prune_files(rt.db))
+        rt.db.set_setting("prune_models_at", now_ms())
     if not rt.db.get_setting("remove_paxg_bot_24nov_v31", False):
         from .services import owner_removals as _orm
         detail["remove_paxg_bot_24nov"] = step("remove_paxg_bot_24nov", lambda: _orm.remove_paxg_bot_trade_24nov(rt))

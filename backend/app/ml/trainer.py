@@ -501,13 +501,19 @@ def import_bundle(rec: dict[str, Any], file: str, db: Database) -> bool:
     return True
 
 
-def prune_files(db: Database, keep_days: float = 7) -> int:
+def prune_files(db: Database, keep_days: float | None = None) -> int:
     """Delete model files of versions that are no longer active and older than `keep_days` (the database rows
-    stay for the history pages). Keeps the engine state - and its backup - from growing without end."""
+    stay for the history pages). Keeps the engine state - and its backup - from growing without end.
+    v3.7 (4 Dec 2026): the state had grown to 8.4 GB (7.7 GB of old model files) against GitHub's 10 GB cache limit, so
+    GitHub evicted the newest hourly saves and a restart came back on a 4-hour-old copy (lost record rows). Now: inactive
+    versions are kept 1 day (`PRUNE_KEEP_DAYS`), the scalping-rebuild hold ends once that rebuild is done, and files in the
+    models folder no version row points to (older than the same cutoff) are deleted too."""
+    if keep_days is None:
+        keep_days = float(os.environ.get("PRUNE_KEEP_DAYS", "1"))
     cutoff = int(time.time() * 1000 - keep_days * 86_400_000)
     n = 0
     # versions another job still needs (the 1-2 Nov scalping rebuild replays the 15m model live at each call's time)
-    keep = set(db.get_setting("prune_keep_versions", []) or [])
+    keep = set() if db.get_setting("scalp_backfill_v1", False) else set(db.get_setting("prune_keep_versions", []) or [])
     try:        # v3.6: the last model of each series trained before the forward holdout stays (research anchor)
         from ..research_verdict import anchor_versions
         from ..config import settings as _st
@@ -525,6 +531,24 @@ def prune_files(db: Database, keep_days: float = 7) -> int:
                 n += 1
         except OSError:
             pass
+    # orphans: files no version row points to (removed coins, slices' leftovers), past the same cutoff
+    try:
+        known = {Path(r["path"]).name for r in db.query("SELECT path FROM model_versions WHERE path IS NOT NULL")}
+        folder = settings.models_dir if hasattr(settings, "models_dir") else None
+        folder = Path(folder) if folder else None
+        if folder is None:
+            row = db.one("SELECT path FROM model_versions WHERE path IS NOT NULL ORDER BY created_at DESC LIMIT 1")
+            folder = Path(row["path"]).parent if row else None
+        if folder is not None and folder.is_dir():
+            for f in folder.glob("*.joblib"):
+                try:
+                    if f.name not in known and f.stat().st_mtime * 1000 < cutoff:
+                        f.unlink()
+                        n += 1
+                except OSError:
+                    pass
+    except Exception:
+        pass
     return n
 
 

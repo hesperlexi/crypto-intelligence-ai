@@ -2004,3 +2004,14 @@ held-back calls from 26 Nov on to pick rules (holdout).
   done-flag survived via the Firestore mirror). Now worker step `challenge_unfilled` (`owner_removals.heal_unfilled`, every
   round, before `hesper`): any OPEN position in Hesper / Last Stand / CallBook / member runs whose record call is still not
   FILLED is refunded as if never taken (copies in `removed_challenge_trades`); positions on filled calls never touched.
+- **Lost engine data on restart (4 Dec 2026; owner: a won SUI call, already on Telegram, vanished from Results and the
+  challenges).** Cause: the engine state had grown to 8.4 GB (7.7 GB old model files, 1706 files) against GitHub's 10 GB
+  Actions-cache limit; GitHub evicted the NEWEST hourly saves (least recently used - read-only probes restoring a cache
+  also refresh its "last used"), so the 13:55 Dubai restart came back on the 10:00 copy and ~4 h of record rows, bot and
+  challenge trades were lost (also the 3 Dec SOL removal). Fixes: `trainer.prune_files` keeps inactive versions 1 day
+  (`PRUNE_KEEP_DAYS`), ends the scalping-rebuild hold once `scalp_backfill_v1` is set, deletes orphan model files; worker
+  step `prune_models` every 6 h; `scripts/tidy_caches.sh` keeps only the 2 newest `engine-state-*` caches after every save
+  (engine.yml each hour, train.yml merge), manual `tidy-caches.yml`; `worker.rollback_check` (before the first step: this
+  DB's last round > 15 min old and Firestore `admin/engine_heartbeat` newer by > 10 min → setting `state_rollbacks`, engine
+  error, admin push "Engine restarted from older data"). Avoid many read-only probes restoring `engine-state-` caches.
+  Tests `tests/test_state_rollback_v37.py`.
