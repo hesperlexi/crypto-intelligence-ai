@@ -59,3 +59,26 @@ def test_fix_sets_the_posted_outcome(monkeypatch):
     t = rt.db.one("SELECT * FROM hesper_trades WHERE exit_reason LIKE 'restored%'")
     assert t["balance_after"] == pytest.approx(rt.db.get_setting(H.Hesper.STATE_KEY)["cash"])
     assert R.fix_sui_4dec(rt)["skipped"]
+
+
+def test_challenge_pass_after_a_partial_fix():
+    rt = _rt()
+    start = R.SUI_FROM - 4 * STEP
+    lv = R.sui_levels()
+    e = R.SUI_ENTRY
+    cs = [(0.6470, 0.6475, 0.6465, 0.6470)] * 6 + [(0.6468, 0.6470, 0.6452, e)] + \
+         [(e, e + 0.0005, lv["tp1"] - 0.0002, 0.6380), (0.6380, 0.6385, 0.6340, 0.6350), (0.6350, 0.6352, lv["tp3"] - 0.0005, 0.6290)] + \
+         [(0.6290, 0.6295, 0.6285, 0.6290)] * 6
+    _put(rt, "SUI/USDT", start, cs)
+    H.Hesper(rt).start(start)
+    out = R.restore_sui_4dec(rt)
+    cash0 = rt.db.get_setting(H.Hesper.STATE_KEY)["cash"]
+    # the record row fixed, the challenge trade not (as live)
+    rt.db.execute("UPDATE signals SET status = 'TP2', return_pct = 1.40, return_net_pct = NULL, closed_at = created_at + 3600000 "
+                  "WHERE id = ?", (out["signal"],))
+    res = R.fix_sui_4dec_challenges(rt)
+    assert res["books"][0]["diff"] < 0
+    t = rt.db.one("SELECT * FROM hesper_trades WHERE exit_reason LIKE 'restored%'")
+    cash = rt.db.get_setting(H.Hesper.STATE_KEY)["cash"]
+    assert t["balance_after"] == pytest.approx(cash) and cash < cash0
+    assert R.fix_sui_4dec_challenges(rt)["books"][0].get("already")

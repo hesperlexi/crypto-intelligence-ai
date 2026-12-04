@@ -538,3 +538,41 @@ def fix_sui_4dec(rt: Any) -> dict[str, Any]:
             db.set_setting(cls.STATE_KEY, st)
         out["books"].append({"who": cls.BOT_ID, "diff": round(diff, 2)})
     return out
+
+
+def fix_sui_4dec_challenges(rt: Any) -> dict[str, Any]:
+    """Second pass of `fix_sui_4dec` for the challenges only (live, the first pass fixed the record and the bot but left
+    the challenge trades on the TP3 estimate). Idempotent: a trade already on the fixed closing time is left alone."""
+    from ..db import loads
+    from . import tracking
+    from .hesper import Hesper, LastStand
+    db = rt.db
+    row = db.one("SELECT * FROM signals WHERE symbol = ? AND timeframe = '15m' AND app_version = 'restored' "
+                 "ORDER BY created_at DESC LIMIT 1", (SUI,))
+    if not row or row["status"] != "TP2":
+        return {"skipped": "record row not fixed yet"}
+    new_net = float(tracking.net_pct(row))
+    closed = int(row["closed_at"])
+    exit_px = float(row["entry"]) * (1 - SUI_BOT_MOVE / 100)
+    out: dict[str, Any] = {"books": [], "missing": []}
+    for cls in (Hesper, LastStand):
+        t = db.one(f"SELECT * FROM {cls.TRADES} WHERE signal_id = ? AND exit_reason LIKE 'restored%'", (row["id"],))
+        if not t:
+            out["missing"].append(cls.BOT_ID)
+            continue
+        if int(t["closed_at"]) == closed:
+            out["books"].append({"who": cls.BOT_ID, "already": True})
+            continue
+        notional = float(t["qty"]) * float(t["entry"])
+        new_pnl = notional * new_net / 100
+        diff = new_pnl - float(t["pnl"])
+        db.execute(f"UPDATE {cls.TRADES} SET pnl = ?, exit = ?, closed_at = ?, roi_pct = ?, balance_after = balance_after + ? "
+                   "WHERE id = ?", (new_pnl, exit_px, closed, new_pnl / float(t["margin"]) * 100, diff, t["id"]))
+        db.execute(f"UPDATE {cls.TRADES} SET balance_before = balance_before + ?, balance_after = balance_after + ? "
+                   "WHERE run = ? AND closed_at > ? AND id != ?", (diff, diff, t["run"], int(t["opened_at"]), t["id"]))
+        st = dict(db.get_setting(cls.STATE_KEY, None) or {})
+        if st and int(st.get("run") or 0) == int(t["run"]):
+            st["cash"] = float(st.get("cash", 0.0)) + diff
+            db.set_setting(cls.STATE_KEY, st)
+        out["books"].append({"who": cls.BOT_ID, "diff": round(diff, 2)})
+    return out
