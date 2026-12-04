@@ -52,9 +52,9 @@ jobs:
                 "err_fix": re.findall(r"fix_sui[^\"]{0,160}", he2)[:3], "err_restore": re.findall(r"restore_sui[^\"]{0,160}", he2)[:3],
                 "version": re.findall(r'"engine_code[^,]{0,60}|"code_sha[^,]{0,60}|"commit[^,]{0,60}', ha)[:3]}))
           hed = doc("views/health_errors")
-          errs = [e for e in walk(hed, lambda o: "where" in o)]
+          errs = [e if isinstance(e, dict) else {"where": str(e)[:60]} for e in (hed.get("recent_errors") or [])]
           print("::notice title=errs::" + json.dumps({"n": len(errs), "wheres": sorted({str(e.get("where")) for e in errs})[:40],
-                "sui": [str(e.get("error"))[:120] for e in errs if "sui" in str(e.get("where")).lower()][:3], "keys": list(hed)[:10]}))
+                "sui": [json.dumps(e)[:200] for e in errs if "sui" in json.dumps(e).lower()][:3], "k0": list(errs[0])[:6] if errs else [], "keys": list(hed)[:10]}))
           out = {"record_restored": tr.count("Telegram post"), "record_sui": tr.count("SUI/USDT"),
                  "hesper_restored": he.count("restored"), "bots_restored": bo.count("restored"),
                  "heartbeat": str(hb.get("at") or hb.get("ts") or list(hb)[:5])}
