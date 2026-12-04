@@ -8,6 +8,7 @@ on:
     paths: [".github/workflows/coin-blocks.yml", "scripts/coin_blocks.py"]
 permissions:
   contents: read
+  actions: read
 jobs:
   review:
     runs-on: ubuntu-latest
@@ -17,8 +18,8 @@ jobs:
         working-directory: backend
     env:
       EXCHANGE: binance_public
-      COIN: SOL/USDT
-      SINCE_MS: "1796155200000"
+      COIN: SUI/USDT
+      SINCE_MS: "1796328000000"
       ENABLE_DEEP_MODELS: "false"
       SYMBOLS: ${{ vars.SYMBOLS || 'BTC/USDT,ETH/USDT,BNB/USDT,SOL/USDT,XRP/USDT,ADA/USDT,DOGE/USDT,AVAX/USDT,LINK/USDT,SUI/USDT' }}
     steps:
@@ -31,13 +32,23 @@ jobs:
             backend/requirements-worker.txt
             backend/requirements-torch.txt
       - run: pip install -r requirements-worker.txt && pip install -r requirements-torch.txt
+      - name: Cache list
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/caches?key=engine-state-&sort=created_at&direction=desc&per_page=20" \
+            -q '[.actions_caches[]|"\(.key)|\(.ref)|\(.created_at)|\(.size_in_bytes/1e6|floor)MB"]|join("  ")' | head -c 3400 | sed 's/^/::notice title=caches::/'
+          gh api "repos/${{ github.repository }}/actions/cache/usage" -q '"usage \(.active_caches_size_in_bytes/1e9) GB, \(.active_caches_count) caches"' | sed 's/^/::notice title=usage::/'
       - uses: actions/cache/restore@v4
+        id: st
         with:
           path: backend/data
           key: engine-state-coinblocks-${{ github.run_id }}
           restore-keys: engine-state-
       - name: Review
         run: |
+          echo "::notice title=matched::${{ steps.st.outputs.cache-matched-key }}"
           timeout 1800 python ../scripts/coin_blocks.py > /tmp/ops.json 2> /tmp/ops.err || echo "exit $?" >> /tmp/ops.err
           tail -c 1500 /tmp/ops.err
           python3 -c "
