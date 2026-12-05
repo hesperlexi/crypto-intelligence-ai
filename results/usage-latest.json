@@ -1,6 +1,6 @@
 {
  "ok": true,
- "active_bundles": 263,
+ "active_bundles": 264,
  "load_errors": {},
  "by_timeframe": {
   "12h": {
@@ -23,23 +23,23 @@
    "regime_weights": 23,
    "runner_model:off": 35,
    "runner_model:on": 8,
-   "target_model:off": 42,
-   "target_model:on": 1,
-   "trade_filter:off": 29,
-   "trade_filter:on": 14,
+   "target_model:off": 39,
+   "target_model:on": 4,
+   "trade_filter:off": 28,
+   "trade_filter:on": 15,
    "uses_btc": 42,
    "uses_htf": 1,
-   "median_age_days": 0.9
+   "median_age_days": 0.0
   },
   "15m": {
    "bundles": 48,
    "deep_members": 6,
-   "deriv_gate:off": 41,
-   "deriv_gate:on": 7,
+   "deriv_gate:off": 43,
+   "deriv_gate:on": 5,
    "edge_confirmed": 0,
    "has_skill": 47,
-   "htf_gate:off": 39,
-   "htf_gate:on": 9,
+   "htf_gate:off": 38,
+   "htf_gate:on": 10,
    "model:arima": 48,
    "model:gru": 6,
    "model:hist_gbm": 48,
@@ -53,25 +53,24 @@
    "model:transformer": 6,
    "model:xgboost": 48,
    "regime_weights": 48,
-   "runner_model:off": 35,
-   "runner_model:on": 13,
+   "runner_model:off": 34,
+   "runner_model:on": 14,
    "target_model:off": 45,
    "target_model:on": 3,
-   "trade_filter:off": 23,
-   "trade_filter:on": 25,
+   "trade_filter:off": 26,
+   "trade_filter:on": 22,
    "uses_btc": 47,
-   "uses_htf": 9,
-   "median_age_days": 1.0
+   "uses_htf": 10,
+   "median_age_days": 1.1
   },
   "1d": {
    "bundles": 39,
    "deep_members": 0,
-   "deriv_gate:off": 38,
-   "deriv_gate:on": 1,
+   "deriv_gate:off": 39,
    "edge_confirmed": 0,
-   "has_skill": 13,
-   "htf_gate:off": 35,
-   "htf_gate:on": 4,
+   "has_skill": 10,
+   "htf_gate:off": 34,
+   "htf_gate:on": 5,
    "model:arima": 39,
    "model:hist_gbm": 39,
    "model:lightgbm": 39,
@@ -82,15 +81,15 @@
    "model:technical_rules": 39,
    "model:xgboost": 39,
    "regime_weights": 1,
-   "runner_model:off": 32,
-   "runner_model:on": 7,
-   "target_model:off": 34,
-   "target_model:on": 5,
-   "trade_filter:off": 30,
-   "trade_filter:on": 9,
+   "runner_model:off": 31,
+   "runner_model:on": 8,
+   "target_model:off": 35,
+   "target_model:on": 4,
+   "trade_filter:off": 31,
+   "trade_filter:on": 8,
    "uses_btc": 38,
-   "uses_htf": 4,
-   "median_age_days": 0.9
+   "uses_htf": 5,
+   "median_age_days": 0.0
   },
   "1h": {
    "bundles": 48,
@@ -98,7 +97,7 @@
    "deriv_gate:off": 46,
    "deriv_gate:on": 2,
    "edge_confirmed": 0,
-   "has_skill": 46,
+   "has_skill": 44,
    "htf_gate:off": 46,
    "htf_gate:on": 2,
    "model:arima": 48,
@@ -110,16 +109,16 @@
    "model:random_forest": 48,
    "model:technical_rules": 48,
    "model:xgboost": 48,
-   "regime_weights": 41,
-   "runner_model:off": 38,
-   "runner_model:on": 10,
-   "target_model:off": 44,
-   "target_model:on": 4,
+   "regime_weights": 42,
+   "runner_model:off": 41,
+   "runner_model:on": 7,
+   "target_model:off": 46,
+   "target_model:on": 2,
    "trade_filter:off": 36,
    "trade_filter:on": 12,
    "uses_btc": 47,
    "uses_htf": 2,
-   "median_age_days": 1.0
+   "median_age_days": 0.0
   },
   "1w": {
    "bundles": 8,
@@ -144,7 +143,7 @@
    "target_model:off": 8,
    "trade_filter:off": 8,
    "uses_btc": 7,
-   "median_age_days": 33.3
+   "median_age_days": 40.3
   },
   "3d": {
    "bundles": 30,
@@ -152,7 +151,7 @@
    "deriv_gate:off": 29,
    "deriv_gate:on": 1,
    "edge_confirmed": 0,
-   "has_skill": 13,
+   "has_skill": 10,
    "htf_gate:off": 28,
    "htf_gate:on": 2,
    "model:arima": 30,
@@ -164,163 +163,169 @@
    "model:random_forest": 30,
    "model:technical_rules": 30,
    "model:xgboost": 30,
-   "runner_model:off": 27,
-   "runner_model:on": 3,
+   "runner_model:off": 26,
+   "runner_model:on": 4,
    "target_model:off": 30,
-   "trade_filter:off": 26,
-   "trade_filter:on": 4,
+   "trade_filter:off": 27,
+   "trade_filter:on": 3,
    "uses_btc": 29,
    "uses_htf": 2,
-   "median_age_days": 0.9
+   "median_age_days": 0.0
   },
   "4h": {
-   "bundles": 47,
+   "bundles": 48,
    "deep_members": 0,
-   "deriv_gate:off": 43,
+   "deriv_gate:off": 44,
    "deriv_gate:on": 4,
    "edge_confirmed": 0,
    "has_skill": 47,
-   "htf_gate:off": 36,
+   "htf_gate:off": 37,
    "htf_gate:on": 11,
-   "model:arima": 47,
-   "model:hist_gbm": 47,
-   "model:lightgbm": 47,
-   "model:logistic": 47,
-   "model:prev_candle": 47,
-   "model:prior_baseline": 47,
-   "model:random_forest": 47,
-   "model:technical_rules": 47,
-   "model:xgboost": 47,
-   "regime_weights": 38,
-   "runner_model:off": 43,
-   "runner_model:on": 4,
-   "target_model:off": 45,
+   "model:arima": 48,
+   "model:hist_gbm": 48,
+   "model:lightgbm": 48,
+   "model:logistic": 48,
+   "model:prev_candle": 48,
+   "model:prior_baseline": 48,
+   "model:random_forest": 48,
+   "model:technical_rules": 48,
+   "model:xgboost": 48,
+   "regime_weights": 39,
+   "runner_model:off": 45,
+   "runner_model:on": 3,
+   "target_model:off": 46,
    "target_model:on": 2,
-   "trade_filter:off": 37,
-   "trade_filter:on": 10,
-   "uses_btc": 46,
+   "trade_filter:off": 36,
+   "trade_filter:on": 12,
+   "uses_btc": 47,
    "uses_htf": 11,
-   "median_age_days": 1.0
+   "median_age_days": 0.0
   }
  },
  "nightly_settings": {
   "entry_policy1|3d": {
-   "at": 1795777641307
+   "at": 1796448813091
   },
   "entry_policy1|1d": {
-   "at": 1795777641328
+   "at": 1796448813102
   },
   "entry_policy1|12h": {
-   "at": 1795777641371
+   "at": 1796448813123
   },
   "entry_policy1|4h": {
-   "at": 1795777641468
+   "at": 1796448813172
   },
   "entry_policy1|1h": {
-   "at": 1795777641584
+   "at": 1796448813207
   },
   "entry_policy1|15m": {
-   "at": 1795777641645
+   "at": 1796448813233
   },
   "trade_filter2|3d": {
-   "enabled": true,
-   "at": 1795777642047,
+   "enabled": false,
+   "at": 1796448813324,
    "exam": {
-    "n": 84,
-    "kept": 33,
-    "avg_r_all": 0.2680693921771451,
-    "avg_r_kept": 0.3033668081456724
+    "n": 78,
+    "kept": 30,
+    "avg_r_all": 0.4760557932749006,
+    "avg_r_kept": 0.48378056735703656
    },
-   "n": 334,
-   "reason": "kept trades earned +0.30R vs +0.27R for all, on unseen trades"
+   "n": 312,
+   "reason": "the filter did not improve results on unseen trades"
   },
   "trade_filter2|1d": {
    "enabled": true,
-   "at": 1795777642877,
+   "at": 1796448813802,
    "exam": {
-    "n": 392,
-    "kept": 169,
-    "avg_r_all": 0.052171449876605276,
-    "avg_r_kept": 0.24251743325688188
+    "n": 300,
+    "kept": 151,
+    "avg_r_all": 0.23223327447637823,
+    "avg_r_kept": 0.34918283607799844
    },
-   "n": 1566,
-   "reason": "kept trades earned +0.24R vs +0.05R for all, on unseen trades"
+   "n": 1199,
+   "reason": "kept trades earned +0.35R vs +0.23R for all, on unseen trades"
   },
   "trade_filter2|12h": {
-   "enabled": true,
-   "at": 1795777643699,
+   "enabled": false,
+   "at": 1796448813884,
    "exam": {
-    "n": 872,
-    "kept": 403,
-    "avg_r_all": 0.14249115623052871,
-    "avg_r_kept": 0.2671774535864498
+    "n": 743,
+    "kept": 291,
+    "avg_r_all": 0.24197105641352437,
+    "avg_r_kept": 0.22882887127338233
    },
-   "n": 3487,
-   "reason": "kept trades earned +0.27R vs +0.14R for all, on unseen trades"
+   "n": 2969,
+   "reason": "the filter did not improve results on unseen trades"
   },
   "trade_filter2|4h": {
    "enabled": false,
-   "at": 1795777643894,
+   "at": 1796448813970,
    "exam": {
-    "n": 1957,
-    "kept": 1489,
-    "avg_r_all": 0.17257172144139643,
-    "avg_r_kept": 0.13217252394553253
+    "n": 1830,
+    "kept": 595,
+    "avg_r_all": 0.15060787774000073,
+    "avg_r_kept": 0.1387310594330572
    },
-   "n": 7828,
+   "n": 7319,
    "reason": "the filter did not improve results on unseen trades"
   },
   "trade_filter2|1h": {
    "enabled": false,
-   "at": 1795777644017,
+   "at": 1796448814047,
    "exam": {
-    "n": 1204,
-    "kept": 457,
-    "avg_r_all": 0.14682736015884368,
-    "avg_r_kept": 0.04907714186991334
+    "n": 1290,
+    "kept": 1145,
+    "avg_r_all": 0.1976264873837445,
+    "avg_r_kept": 0.19919893009045764
    },
-   "n": 4815,
+   "n": 5157,
    "reason": "the filter did not improve results on unseen trades"
   },
   "trade_filter2|15m": {
    "enabled": false,
-   "at": 1795777644147,
+   "at": 1796448814129,
    "exam": {
-    "n": 1532,
-    "kept": 757,
-    "avg_r_all": -0.004088310320652503,
-    "avg_r_kept": -0.022537612878619117
+    "n": 1278,
+    "kept": 1120,
+    "avg_r_all": 0.11887340539997966,
+    "avg_r_kept": 0.08904128453016086
    },
-   "n": 6127,
+   "n": 5109,
    "reason": "the filter did not improve results on unseen trades"
   },
   "filter_off_since|15m": 1795243343187,
   "filter_off_check|15m": {
-   "at": 1795841152172,
+   "at": 1796447024645,
    "closed": 0,
    "avg_r": null
   },
   "filter_off_since|1h": 1795642934045,
   "filter_off_check|1h": {
-   "at": 1795834659163,
+   "at": 1796423807773,
    "closed": 0,
    "avg_r": null
   },
   "filter_off_since|12h": 1795642974034,
   "filter_off_since|1d": 1795642985646,
   "filter_off_check|1d": {
-   "at": 1795845921233,
+   "at": 1796448269650,
    "closed": 0,
    "avg_r": null
   },
   "filter_off_check|12h": {
-   "at": 1795845894994,
+   "at": 1796428588857,
    "closed": 0,
    "avg_r": null
   },
   "filter_off_since|4h": 1795710712601,
   "filter_off_check|4h": {
-   "at": 1795736780020,
+   "at": 1796428581725,
+   "closed": 0,
+   "avg_r": null
+  },
+  "filter_off_since|3d": 1796023400888,
+  "filter_off_check|3d": {
+   "at": 1796448259862,
    "closed": 0,
    "avg_r": null
   }
@@ -330,11 +335,11 @@
   "gate_blocks": 0
  },
  "record_payloads_30d": {
-  "calls_30d": 26,
-  "with_expect": 26,
+  "calls_30d": 60,
+  "with_expect": 59,
   "runner_on": 4,
-  "risk_shadow": 26,
-  "filter_bypassed": 9
+  "risk_shadow": 59,
+  "filter_bypassed": 17
  },
- "predictions_last_24h": 4197
+ "predictions_last_24h": 3585
 }
