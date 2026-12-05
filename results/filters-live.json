@@ -26,17 +26,13 @@
     }
    },
    "rejected_by_filter": {
-    "FILTERED": {
-     "blocked": 1,
-     "n": 0
-    },
     "LIQUIDITY SWEEP": {
      "blocked": 2,
      "n": 0
     }
    },
    "rejected_all": {
-    "blocked": 3,
+    "blocked": 2,
     "n": 0
    }
   },
@@ -246,7 +242,7 @@
      "n": 0
     },
     "FILTERED": {
-     "blocked": 2,
+     "blocked": 1,
      "n": 1,
      "win_rate": 1.0,
      "avg_r": 1.4067,
@@ -254,7 +250,7 @@
     }
    },
    "rejected_all": {
-    "blocked": 3,
+    "blocked": 2,
     "n": 1,
     "win_rate": 1.0,
     "avg_r": 1.4067,
